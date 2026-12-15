@@ -77,7 +77,14 @@ test('entrada com código e progresso salvo', async () => {
   const perfil = { look, owl: true, chest: false, intro: true, cert: 3, tent: 5, x: 9, y: 10, d: 'right', extra: 'ignorado' };
   assert.equal((await post('/api/perfil', { ficha: e.ficha, perfil })).status, 200);
   const eu = await post('/api/eu', { ficha: e.ficha });
-  assert.deepEqual(eu.data.perfil, { look, owl: true, chest: false, intro: true, cert: 3, tent: 5, x: 9, y: 10, d: 'right' });
+  assert.deepEqual(eu.data.perfil, { look, owl: true, chest: false, intro: true, cert: 3, tent: 5, m: 'vila', x: 9, y: 10, d: 'right', fl: { e: 0, m: 0, h: 0 } });
+  // progresso na floresta
+  await post('/api/perfil', { ficha: e.ficha, perfil: { ...perfil, m: 'floresta', x: 20, y: 25, fl: { e: 4, m: 7, h: 8, x: 1 } } });
+  const fl = (await post('/api/eu', { ficha: e.ficha })).data.perfil;
+  assert.deepEqual([fl.m, fl.x, fl.y, fl.fl], ['floresta', 20, 25, { e: 4, m: 7, h: 8 }]);
+  await post('/api/perfil', { ficha: e.ficha, perfil: { ...perfil, m: 'lua', fl: { e: 99, m: -1, h: 'x' } } });
+  const lixo = (await post('/api/eu', { ficha: e.ficha })).data.perfil;
+  assert.deepEqual([lixo.m, lixo.fl], ['vila', { e: 0, m: 0, h: 0 }]);
   assert.equal((await post('/api/perfil', { ficha: 'falsa', perfil })).status, 401);
   // posição dentro de parede volta para o início
   await post('/api/perfil', { ficha: e.ficha, perfil: { ...perfil, x: 0, y: 0 } });
@@ -109,7 +116,10 @@ test('alunos da mesma turma se veem; de outra turma não', async () => {
   b.envia({ t: 'move', x: 4, y: 6, d: 'down' });
   assert.deepEqual(((m) => [m.p.x, m.p.y])(await a.proxima('move')), [4, 6]);
   b.envia({ t: 'move', x: 20, y: 10, d: 'right' });
-  assert.deepEqual(await b.proxima('pos'), { t: 'pos', x: 4, y: 6 });
+  assert.deepEqual(await b.proxima('pos'), { t: 'pos', m: 'vila', x: 4, y: 6 });
+  // troca de mapa só pela passagem do portão √
+  b.envia({ t: 'move', m: 'floresta', x: 20, y: 25, d: 'up' });
+  assert.deepEqual(await b.proxima('pos'), { t: 'pos', m: 'vila', x: 4, y: 6 });
   b.envia({ t: 'say', k: 0 });
   assert.equal((await a.proxima('say')).k, 0);
   b.ws.close();
@@ -118,4 +128,26 @@ test('alunos da mesma turma se veem; de outra turma não', async () => {
 
   const x = cliente({ ficha: 'falsa' });
   await x.proxima('auth');
+});
+
+test('passagem entre a vila e a floresta', async () => {
+  const a1 = await entra('professores', 0), a2 = await entra('professores', 1);
+  const a = cliente({ ficha: a1.ficha, m: 'vila', x: 22, y: 2 });
+  await a.proxima('welcome');
+  const b = cliente({ ficha: a2.ficha, m: 'vila', x: 22, y: 3 });
+  await b.proxima('welcome');
+  await a.proxima('join');
+  // pisa na passagem e atravessa: chega no começo da floresta
+  a.envia({ t: 'move', m: 'vila', x: 22, y: 1, d: 'up' });
+  assert.deepEqual((await b.proxima('move')).p.y, 1);
+  a.envia({ t: 'move', m: 'floresta', x: 20, y: 25, d: 'up' });
+  const m = (await b.proxima('move')).p;
+  assert.deepEqual([m.m, m.x, m.y], ['floresta', 20, 25]);
+  // na floresta, anda pelo mapa da floresta
+  a.envia({ t: 'move', m: 'floresta', x: 20, y: 24, d: 'up' });
+  assert.equal((await b.proxima('move')).p.y, 24);
+  // não dá para pular de volta sem estar na passagem
+  a.envia({ t: 'move', m: 'vila', x: 22, y: 2, d: 'down' });
+  assert.deepEqual(await a.proxima('pos'), { t: 'pos', m: 'floresta', x: 20, y: 24 });
+  a.ws.close(); b.ws.close();
 });
