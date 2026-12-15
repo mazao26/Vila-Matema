@@ -88,7 +88,7 @@ test('entrada com código e progresso salvo', async () => {
   assert.equal((await post('/api/perfil', { ficha: 'falsa', perfil })).status, 401);
   // posição dentro de parede volta para o início
   await post('/api/perfil', { ficha: e.ficha, perfil: { ...perfil, x: 0, y: 0 } });
-  assert.deepEqual([(await post('/api/eu', { ficha: e.ficha })).data.perfil.x], [4]);
+  assert.deepEqual([(await post('/api/eu', { ficha: e.ficha })).data.perfil.x], [14]);
 });
 
 test('página do professor: senha, lista e novo código', async () => {

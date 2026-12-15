@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Vila Matema</title>
-<meta name="claude:search" content="Protótipo de RPG educativo 2D com visão de cima, jogável no navegador. O aluno escolhe a turma, entra com seu código de acesso, monta o avatar, vê os colegas ao vivo, explora uma pequena vila em pixel art e conversa com uma coruja guardiã que propõe desafios de matemática do 6º ano para liberar a ponte. O mapa ocupa a tela toda, com controles de toque no celular.">
+<meta name="claude:search" content="Protótipo de RPG educativo 2D com visão de cima, jogável no navegador. O aluno escolhe a turma, entra com seu código de acesso, monta o avatar, vê os colegas ao vivo, explora uma pequena vila em pixel art a partir da sala da turma, no centro do mapa, e conversa quando quiser com uma coruja que propõe desafios de matemática do 6º ano. O mapa ocupa a tela toda, com controles de toque no celular.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Pixelify+Sans:wght@400;600;700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
@@ -330,10 +330,10 @@ function saveNow(beacon){
 }
 const save=()=>{clearTimeout(saveT);saveT=setTimeout(saveNow,800)};
 let mode='create';
-const P={x:4,y:5,tx:4,ty:5,t:0,moving:false,dir:'down',steps:0};
+const P={x:MAPAS.vila.start.x,y:MAPAS.vila.start.y,tx:MAPAS.vila.start.x,ty:MAPAS.vila.start.y,t:0,moving:false,dir:'down',steps:0};
 const npcs=[
- {id:'owl',m:'vila',x:18,y:10,kind:'owl'},
- {id:'bia',m:'vila',x:7,y:8,kind:'kid',dir:'down',pal:99},
+ {id:'owl',m:'vila',x:5,y:3,kind:'owl'},
+ {id:'bia',m:'vila',x:17,y:11,kind:'kid',dir:'down',pal:99},
  {id:'radix',m:'floresta',x:19,y:14,w:3,h:3,kind:'radix'},
  {id:'trevao',m:'floresta',x:13,y:10,w:3,h:3,kind:'trevao'},
  {id:'trevinho',m:'floresta',x:16,y:9,kind:'trevinho'}];
@@ -341,7 +341,7 @@ const em=(n,x,y)=>x>=n.x&&x<n.x+(n.w||1)&&y>=n.y&&y<n.y+(n.h||1);
 // Quem aparece no mapa atual: o Trevão até ser desencantado; depois, o Trevinho.
 const npcsAqui=()=>npcs.filter(n=>n.m===MID&&(n.kind!=='trevao'||S.fl.e<5)&&(n.kind!=='trevinho'||S.fl.e>=5));
 const owl=npcs[0];
-const placeOwl=()=>{if(S.owl){owl.x=18;owl.y=9}else{owl.x=18;owl.y=10}};
+const placeOwl=()=>{}; // a coruja fica sempre no mesmo lugar, na árvore a oeste
 const pal=()=>S.look;
 
 /* desenho */
@@ -640,7 +640,7 @@ function usaCanteiro(){
  say('',[`Você achou uma Semente ${t} pela floresta. Ela vira ${t} mudas.`],()=>startQuiz(1,()=>{plantio={n};crescer=performance.now()+4000;
   say('',[`Você plantou ${n} fileiras de ${n} mudas. Espere crescer e colha!`])},[()=>genPlantio(t)]));
 }
-const PLACAS={'vila:3,10':['Vila Matema.','A leste: Ponte do Saber. Só atravessa quem resolve os desafios da Coruja Ábaco.','Ao norte, depois da ponte: Floresta das Raízes Quadradas.'],
+const PLACAS={'vila:6,5':['Árvore da Coruja Ábaco.','Desafios de matemática a qualquer hora. Quem resolve 3 ganha a chave do baú da ilha.'],
  'floresta:11,7':['Trilha dos Ímpares.','Pise em todas as pedras. Cada cor forma um L.'],
  'floresta:25,5':['Bosque das Fileiras.','Caminho fechado por enquanto. Volte em breve!']};
 
@@ -655,20 +655,22 @@ function pressA(){
   if(n.kind==='radix')return falaRadix();
   if(n.kind==='trevao')return falaTrevao();
   if(n.kind==='trevinho')return say('Trevinho',S.fl.e<6?['A Trilha dos Ímpares fica logo ali. Pise em todas as pedras!']:['Obrigado de novo! Um dia ainda vou ter quatro folhas… mas sem virar 16 blocos!']);
-  if(n.kind==='kid'){n.dir={up:'down',down:'up',left:'right',right:'left'}[P.dir];return say('Bia',S.chest?[`${S.name}, você viu? Apareceu um portão em forma de √ ao norte, depois da ponte!`,'Dizem que ele leva à Floresta das Raízes Quadradas. Tem uns bichos feitos de blocos espiando a vila…']:[`Oi, ${S.name}! A Coruja Ábaco guarda a ponte no fim deste caminho, a leste.`,'Ela só deixa passar quem resolve os desafios de matemática dela.','Dica: quando errar, leia a explicação. Ela ajuda no próximo!'],()=>n.dir='down')}
-  if(!S.owl)return say('Coruja Ábaco',[`Huu-huu! Olá, ${S.name}. Eu sou a Coruja Ábaco, guardiã da Ponte do Saber.`,'Para atravessar, resolva 3 desafios de matemática.','Se errar, sem problema: eu explico e trago outro. Pronto?'],()=>startQuiz(3,()=>{S.owl=true;placeOwl();save();updHud();say('Coruja Ábaco',[`Muito bem, ${S.name}! Você pensou com calma e acertou.`,'A ponte está livre. Do outro lado há um baú esperando por você!'])}));
-  if(!S.chest)return say('Coruja Ábaco',['A ponte está livre! O baú fica logo depois dela.']);
+  if(n.kind==='kid'){n.dir={up:'down',down:'up',left:'right',right:'left'}[P.dir];return say('Bia',S.chest?[`${S.name}, você viu? Tem um portão em forma de √ no fim do caminho ao norte!`,'Dizem que ele leva à Floresta das Raízes Quadradas. Tem uns bichos feitos de blocos espiando a vila…']:[`Oi, ${S.name}! A Coruja Ábaco mora na árvore do caminho a oeste. Dá para conversar com ela quando quiser.`,'Quem resolve os desafios dela ganha a chave do baú da ilha, no lago ao sul.','Dica: quando errar, leia a explicação. Ela ajuda no próximo!'],()=>n.dir='down')}
+  if(!S.owl)return say('Coruja Ábaco',[`Huu-huu! Olá, ${S.name}. Eu sou a Coruja Ábaco. Pode vir conversar comigo sempre que quiser.`,'Resolva 3 desafios de matemática e eu te dou a chave do baú da ilha.','Se errar, sem problema: eu explico e trago outro. Pronto?'],()=>startQuiz(3,()=>{S.owl=true;placeOwl();save();updHud();say('Coruja Ábaco',[`Muito bem, ${S.name}! Você pensou com calma e acertou.`,'Aqui está a chave do baú. Ele fica na ilha do lago, ao sul da sala.'])}));
+  if(!S.chest)return say('Coruja Ábaco',['A chave já é sua! O baú fica na ilha do lago, ao sul da sala.']);
   return say('Coruja Ábaco',['Quer treinar mais um pouco? Lá vêm mais 3 desafios!'],()=>startQuiz(3,()=>say('Coruja Ábaco',[`Ótimo treino! Placar total: ${S.cert} acertos em ${S.tent} tentativas.`])));
  }
  const t=map[fy]&&map[fy][fx];
+ if(t==='S'&&MID==='vila'&&fx===18&&fy===8)return say('Placa',[`${nomeSala()[0].toUpperCase()+nomeSala().slice(1)}.`,'Oeste: Coruja Ábaco. Sul: lago e ilha do baú. Leste: horta. Norte: portão √ e Floresta das Raízes Quadradas.']);
  if(t==='S')return say('Placa',PLACAS[MID+':'+fx+','+fy]||['…']);
  if(t==='o'){const i=MONT.findIndex(([a,b])=>a===fx&&b===fy);if(i>=0&&!montCavado(fx,fy))return cava(i)}
  if(t==='c')return usaCanteiro();
  if(t==='Q')return say('Tábua de pedra',S.fl.e>=6?['1 + 3 + 5 + 7 = 16 = 4 × 4.','Somar os ímpares a partir do 1 sempre dá um quadrado perfeito.']:S.fl.e===5?[`Pise em todas as pedras da trilha. Você já pisou em ${pisadas.size} de 16.`]:['Letras gastas: "pise… todas… pedras…". Ainda não dá para chegar na trilha.']);
  if(t==='G')return say('',['Um portão de pedra em forma de √, coberto de raízes.']);
- if(t==='D')return say('',['A porta da sua casa. Melhor explorar a vila primeiro!']);
+ if(t==='D')return say('',[`A porta da ${nomeSala()}.`,'Por enquanto a aula é lá fora: explore os caminhos!']);
  if(t==='C'){if(S.chest)return say('',['O baú está vazio. A insígnia já é sua!']);
-  S.chest=true;save();updHud();toca('premio');return say('',['Você abriu o baú…','Ganhou a Insígnia da Aritmética ★',`Placar: ${S.cert} acertos em ${S.tent} tentativas.`,'Ao norte, depois da ponte, apareceu um portão de pedra em forma de √. Aonde será que ele leva?'])}
+  if(!S.owl)return say('',['O baú está trancado.','A Coruja Ábaco, na árvore do caminho a oeste, guarda a chave.']);
+  S.chest=true;save();updHud();toca('premio');return say('',['Você abriu o baú…','Ganhou a Insígnia da Aritmética ★',`Placar: ${S.cert} acertos em ${S.tent} tentativas.`,'No fim do caminho ao norte, apareceu um portão de pedra em forma de √. Aonde será que ele leva?'])}
 }
 function pressB(){if(mode==='dialog'){const L=dlg.lines[dlg.i];if(dlg.shown<L.length)dlgAdvance()}}
 
@@ -755,12 +757,14 @@ function updHud(){$('hn').textContent=S.name;$('hb').textContent='★ '+((S.ches
 const TELAS=['s-amb','s-lista','s-cod','s-av'];
 const tela=id=>{TELAS.forEach(t=>$(t).hidden=t!==id);const f=$(id).querySelector('input,button:not(.voltar)');if(f&&id!=='s-av')setTimeout(()=>f.focus(),0)};
 document.querySelectorAll('.voltar').forEach(b=>b.onclick=()=>tela(b.dataset.v));
-let TURMA=null,ALUNO=null;
+let TURMA=null,ALUNO=null,TURMAS_L=[];
+// Nome da sala do centro do mapa, a partir da turma de quem entrou.
+function nomeSala(){const t=ME&&TURMAS_L.find(t=>t.id===ME.turma);if(!t)return 'sala da turma';return t.id==='professores'?'sala dos professores':`sala da ${t.nome}`}
 const api=(url,body)=>fetch(url,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{}).then(async r=>({ok:r.ok,status:r.status,data:await r.json().catch(()=>({}))}));
 function msg(el,t){el.innerHTML='';const p=document.createElement('p');p.className='msg';p.textContent=t;el.append(p)}
 async function carregaTurmas(){
  const el=$('ambs');
- try{const r=await api('/api/turmas');if(!r.ok)throw 0;
+ try{const r=await api('/api/turmas');if(!r.ok)throw 0;TURMAS_L=r.data;
   el.innerHTML='';
   r.data.forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=t.nome;b.style.setProperty('--c',/^#[0-9a-f]{6}$/i.test(t.cor)?t.cor:'#888');if(t.id==='professores')b.className='prof';b.onclick=()=>abreTurma(t);el.append(b)});
  }catch(e){msg(el,'Não consegui falar com o servidor. Recarregue a página em alguns segundos.')}
@@ -785,7 +789,7 @@ function entrou(d,volta){
  const p=d.perfil;
  setMap(p?p.m:'vila');plantio=null;crescer=0;pisadas.clear();
  if(p){Object.assign(S,{look:limpaLook(p.look),owl:p.owl,chest:p.chest,intro:p.intro,cert:p.cert,tent:p.tent,fl:limpaFl(p.fl)});Object.assign(P,{x:p.x,y:p.y,tx:p.x,ty:p.y,t:0,moving:false,dir:p.d})}
- else Object.assign(P,{x:4,y:5,tx:4,ty:5,t:0,moving:false,dir:'down'});
+ else Object.assign(P,{x:MAPAS.vila.start.x,y:MAPAS.vila.start.y,tx:MAPAS.vila.start.x,ty:MAPAS.vila.start.y,t:0,moving:false,dir:'down'});
  syncSw.forEach(f=>f());placeOwl();
  $('ct').textContent=p?`Que bom te ver de novo, ${ME.nome}!`:`Boas-vindas, ${ME.nome}! Monte seu avatar.`;
  $('go').textContent=p?'Continuar aventura':'Começar aventura';
@@ -819,7 +823,7 @@ function comeca(){
  save();connect();
  $('create').hidden=true;$('hud').hidden=false;updHud();placeOwl();mode='play';grow();
  document.activeElement&&document.activeElement.blur();
- if(!S.intro){S.intro=true;save();say('',[`${S.name}, boas-vindas à Vila Matema!`,'Use as setas ou o direcional para andar. Aperte A (ou Espaço) virado para alguém para conversar.','Siga o caminho de terra até a ponte, a leste.'])}
+ if(!S.intro){S.intro=true;save();say('',[`${S.name}, boas-vindas à Vila Matema!`,'Use as setas ou o direcional para andar. Aperte A (ou Espaço) virado para alguém para conversar.',`Você está na frente da ${nomeSala()}. Os caminhos levam à Coruja Ábaco (oeste), ao lago (sul), à horta (leste) e a um portão misterioso (norte).`])}
 }
 setInterval(()=>{if(mode!=='create')saveNow()},15000);
 addEventListener('pagehide',()=>{if(mode!=='create')saveNow(true)});
