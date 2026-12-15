@@ -66,6 +66,7 @@ body.grande .chat button{font-size:16px}
 #qo button small{color:#6a6680;margin-right:.4em}
 #fb{border-top:2px dashed #c9c1a6;padding-top:.4em}
 #fb strong{display:block}
+.gr{display:inline-grid;gap:2px;margin:6px 0;vertical-align:middle}.gr i{display:block;aspect-ratio:1;background:#5fbf5a;border-radius:2px}
 .fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.85em;line-height:1}
 .fr i{font-style:normal}.fr i:first-child{border-bottom:2px solid currentColor;padding:0 2px}
 .cont{font:inherit;margin-top:.4em;background:var(--acc);color:#fff;border:2px solid var(--line);border-radius:6px;padding:.25em .9em;cursor:pointer;min-height:44px}
@@ -194,18 +195,21 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
    </div>
    <button class="go" type="submit" id="go">Começar aventura</button>
    <p class="keys">No computador: <kbd>setas</kbd> ou <kbd>WASD</kbd> para andar, <kbd>Espaço</kbd> ou <kbd>Enter</kbd> para conversar, <kbd>1</kbd>–<kbd>4</kbd> para responder. No celular, use os botões na tela. <button type="button" class="link" id="sair2">Não é você? Sair</button></p>
-   <p class="credito">Arte: pacotes Tiny Town, Tiny Dungeon, Tiny Battle e Desert Shooter (sons) de <a href="https://kenney.nl" target="_blank" rel="noopener">Kenney</a> (CC0).</p>
+   <p class="credito">Arte: pacotes Tiny Town, Tiny Dungeon, Tiny Battle e Desert Shooter (sons) de <a href="https://kenney.nl" target="_blank" rel="noopener">Kenney</a> (CC0). Floresta das Raízes Quadradas: ilustrações do professor Matheus.</p>
   </form>
  </div>
 </div>
 <script type="module">
-import {MAP_SRC,SOLID,LOOK_N,limpaLook} from './mundo.js';
+import {MAPAS,SOLID,PORTAIS,LOOK_N,limpaLook,limpaFl} from './mundo.js';
 {
 const $=id=>document.getElementById(id);
 const cv=$('cv'),g=cv.getContext('2d');
 /* arte: Kenney Tiny Town, Tiny Dungeon e Tiny Battle (CC0), folhas 16x16 sem espaçamento */
 const SHEET={};
 for(const [k,src,cols] of [['town','img/tiny-town.png',12],['dun','img/tiny-dungeon.png',12],['bat','img/tiny-battle.png',18]]){const im=new Image();im.src=src;SHEET[k]={im,cols}}
+/* arte da floresta: ilustrações do professor, reduzidas para a grade de 16 px */
+const IMG={};for(const n of ['arvore','radix','portao','trevao','trevinho','canteiro0','canteiro1','canteiro2']){const im=new Image();im.src='img/floresta/'+n+'.png';IMG[n]=im}
+function img(n,x,y){const im=IMG[n];if(im.complete&&im.naturalWidth)g.drawImage(im,Math.round(x),Math.round(y))}
 function spr(c,k,i,x,y,flip){const s=SHEET[k];if(!s.im.complete||!s.im.naturalWidth)return false;const sx=(i%s.cols)*16,sy=Math.floor(i/s.cols)*16;
  if(flip){c.save();c.translate(x+16,y);c.scale(-1,1);c.drawImage(s.im,sx,sy,16,16,0,0,16,16);c.restore()}else c.drawImage(s.im,sx,sy,16,16,x,y,16,16);return true}
 /* avatar: personagens do Tiny Dungeon com as cores trocadas e acessórios desenhados no mesmo estilo */
@@ -300,17 +304,24 @@ function toca(n,vol=1){
 }
 
 
-const W=30,H=20,map=MAP_SRC.map(r=>(r+'.'.repeat(W)).slice(0,W).split(''));
+const MAPS=Object.fromEntries(Object.entries(MAPAS).map(([k,m])=>[k,m.src.map(r=>(r+'.'.repeat(m.w)).slice(0,m.w).split(''))]));
+// árvores grandes (2x2) e portões de cada mapa
+const ARV={},GATE={};
+for(const [k,m] of Object.entries(MAPS)){ARV[k]=[];m.forEach((r,y)=>r.forEach((t,x)=>{if(t==='A')ARV[k].push([x,y])}))}
+// o portão (3x2 casas) fica com a passagem na coluna do meio, na fileira de baixo
+for(const p of PORTAIS)GATE[p.de]=[p.x-1,p.y-1];
+let MID='vila',map=MAPS.vila,W=30,H=20;
+function setMap(id){MID=MAPAS[id]?id:'vila';map=MAPS[MID];W=MAPAS[MID].w;H=MAPAS[MID].h}
 const DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 
 /* estado */
-const NOVO={name:'',look:limpaLook(null),owl:false,chest:false,cert:0,tent:0,intro:false};
+const NOVO={name:'',look:limpaLook(null),owl:false,chest:false,cert:0,tent:0,intro:false,fl:limpaFl(null)};
 let S={...NOVO};
 /* entrada e progresso salvos no servidor */
 const LS='vilaMatema.ficha';
 let FICHA=null,ME=null,saveT=0,lastSaved='';
 try{FICHA=localStorage.getItem(LS)}catch(e){}
-const perfil=()=>({look:S.look,owl:S.owl,chest:S.chest,intro:S.intro,cert:S.cert,tent:S.tent,x:P.tx,y:P.ty,d:P.dir});
+const perfil=()=>({look:S.look,owl:S.owl,chest:S.chest,intro:S.intro,cert:S.cert,tent:S.tent,m:MID,x:P.tx,y:P.ty,d:P.dir,fl:S.fl});
 function saveNow(beacon){
  if(!FICHA)return;const body=JSON.stringify({ficha:FICHA,perfil:perfil()});
  if(body===lastSaved)return;lastSaved=body;
@@ -321,8 +332,14 @@ const save=()=>{clearTimeout(saveT);saveT=setTimeout(saveNow,800)};
 let mode='create';
 const P={x:4,y:5,tx:4,ty:5,t:0,moving:false,dir:'down',steps:0};
 const npcs=[
- {id:'owl',x:18,y:10,kind:'owl'},
- {id:'bia',x:7,y:8,kind:'kid',dir:'down',pal:99}];
+ {id:'owl',m:'vila',x:18,y:10,kind:'owl'},
+ {id:'bia',m:'vila',x:7,y:8,kind:'kid',dir:'down',pal:99},
+ {id:'radix',m:'floresta',x:19,y:14,w:3,h:3,kind:'radix'},
+ {id:'trevao',m:'floresta',x:13,y:10,w:3,h:3,kind:'trevao'},
+ {id:'trevinho',m:'floresta',x:16,y:9,kind:'trevinho'}];
+const em=(n,x,y)=>x>=n.x&&x<n.x+(n.w||1)&&y>=n.y&&y<n.y+(n.h||1);
+// Quem aparece no mapa atual: o Trevão até ser desencantado; depois, o Trevinho.
+const npcsAqui=()=>npcs.filter(n=>n.m===MID&&(n.kind!=='trevao'||S.fl.e<5)&&(n.kind!=='trevinho'||S.fl.e>=5));
 const owl=npcs[0];
 const placeOwl=()=>{if(S.owl){owl.x=18;owl.y=9}else{owl.x=18;owl.y=10}};
 const pal=()=>S.look;
@@ -390,6 +407,12 @@ function drawTileK(t,x,y,tx,ty,time){
  case 'R':T(up?(left?(right?65:66):64):(left?(right?53:54):52));break;
  case 'H':T(!left?84:!right?75:73);break;
  case 'D':T(85);break;
+ case 'G':grass();break;
+ case 'P':T(25);break;
+ case 'A':case 'a':case 'Q':grass();if(t==='Q')tabua(x,y);break;
+ case 'o':grass();montinho(x,y,montCavado(tx,ty));break;
+ case 'c':img(canteiroImg(),x,y);break;
+ case 'p':grass();pedra(x,y,tx,ty);break;
  default:grass();
  }
 }
@@ -414,6 +437,15 @@ function drawTileOld(t,sx,sy,tx,ty,time){
  default:grass(R,tx,ty);
  }
 }
+function tabua(x,y){const R=rect(g,x,y);R(3,13,10,2,'rgba(0,0,0,.2)');R(3,2,10,12,OUT);R(4,3,8,10,'#a8a8b8');R(5,5,6,1,'#6b6478');R(5,8,6,1,'#6b6478');R(5,11,4,1,'#6b6478')}
+function montinho(x,y,cavado){const R=rect(g,x,y);
+ if(cavado){R(4,8,8,5,'#3a2618');R(5,9,6,3,'#2a1a10');R(3,12,3,2,'#8a5a32');R(11,7,3,2,'#8a5a32');return}
+ R(2,12,12,2,'rgba(0,0,0,.2)');R(3,8,10,5,'#5a3a1e');R(4,7,8,5,'#8a5a32');R(6,5,4,2,'#a8703c');R(5,9,2,1,'#a8703c');R(10,10,1,1,'#5a3a1e')}
+const COR_L=['#f0c050','#e8782a','#ef79b4','#9a6be0'];
+function pedra(x,y,tx,ty){const i=tx-TRILHA.x,j=ty-TRILHA.y,k=Math.max(i,j),c=COR_L[k]||'#9a9aa8',acesa=S.fl.e>=6||pisadas.has(tx+','+ty);const R=rect(g,x,y);
+ R(1,1,14,14,OUT);R(2,2,12,12,acesa?c:'#b4b4c0');if(acesa)R(3,3,4,2,'rgba(255,255,255,.55)');else R(2,2,12,3,c)}
+function folhas(x,y){const R=rect(g,x,y);for(const [a,b] of [[7,5],[16,1],[27,3],[35,8],[21,9]]){R(a+1,b,5,1,'#2e7a3a');R(a,b+1,7,3,'#2e7a3a');R(a+1,b+4,5,1,'#2e7a3a');R(a+1,b+1,5,3,'#5fbf5a');R(a+2,b+1,2,1,'#a8f088');R(a+5,b+3,1,1,'#ef79b4')}}
+function brilho(x,y,t){const R=rect(g,x,y),f=Math.floor(t/250);for(let i=0;i<6;i++){if((f+i)%3)continue;const a=[2,44,-2,46,20,30][i],b=[4,8,30,34,-4,46][i];R(a,b,2,2,'#b98aff');R(a+1,b-1,1,4,'#e4d4ff')}}
 function bubble(ox,oy,t){if(Math.floor(t/400)%2)return;const R=rect(g,ox,oy);R(5,-10,7,9,OUT);R(6,-9,5,7,'#fff');R(8,-8,1,3,'#e94b3c');R(8,-4,1,1,'#e94b3c')}
 
 /* entrada */
@@ -496,9 +528,9 @@ const GENS=[
 ];
 const Q={need:3,got:0,deck:[],cur:null,answered:false,sel:0,done:null};
 const grow=()=>{const play=mode!=='create';$('pad').hidden=!play;$('chat').hidden=!play};
-function startQuiz(need,done){Object.assign(Q,{need,got:0,deck:shuffle(GENS.slice()),done});mode='quiz';held.length=0;$('quiz').hidden=false;grow();nextQ()}
+function startQuiz(need,done,gens=GENS){Object.assign(Q,{need,got:0,gens,deck:shuffle(gens.slice()),done});mode='quiz';held.length=0;$('quiz').hidden=false;grow();nextQ()}
 function nextQ(){
- if(!Q.deck.length)Q.deck=shuffle(GENS.slice());
+ if(!Q.deck.length)Q.deck=shuffle(Q.gens.slice());
  Q.cur=Q.deck.pop()();Q.answered=false;Q.sel=0;
  $('qtema').textContent=Q.cur.tema;
  $('qp').textContent=`Acertos ${Q.got}/${Q.need}`;
@@ -521,31 +553,129 @@ function choose(i){
 }
 function quizNext(){if(!Q.answered)return;if(Q.got>=Q.need){toca('premio');$('quiz').hidden=true;mode='play';grow();const d=Q.done;Q.done=null;d&&d()}else nextQ()}
 
+/* Floresta das Raízes Quadradas, degrau 1. Etapas (S.fl.e): 0 chegou, 1 ganhou a pá, 2 cavou os 3 montinhos,
+   3 plantou, 4 colheu a Raiz 3, 5 desencantou o Trevão, 6 completou a Trilha dos Ímpares, 7 voltou à Vovó (insígnia). */
+const MONT=[[11,21],[16,22],[30,23]],MONT_Q=[4,3,2],TRILHA={x:12,y:3,n:4};
+const pisadas=new Set();let crescer=0,plantio=null;
+const pop=n=>{let c=0;for(;n;n&=n-1)c++;return c};
+const montCavado=(x,y)=>{const i=MONT.findIndex(([a,b])=>a===x&&b===y);return i>=0&&!!(S.fl.m>>i&1)};
+const pronto=()=>performance.now()>=crescer;
+function canteiroImg(){if(plantio||S.fl.e===3)return pronto()?'canteiro2':'canteiro1';return 'canteiro0'}
+const grade=n=>`<span class="gr" style="grid-template-columns:repeat(${n},${n>6?7:10}px)">${'<i></i>'.repeat(n*n)}</span>`;
+const raiz=v=>'Raiz '+v;
+function genPlantio(t){const n=Math.round(Math.sqrt(t));
+ return{tema:'Plantar',q:`Você tem ${t} mudas. Quantas mudas vão em cada lado de um canteiro quadrado, sem sobrar nem faltar?`,...mk(n,[n+1,n-1,t/2,t]),
+  exp:`${grade(n)}<br>${n} fileiras de ${n} mudas: ${n} × ${n} = ${t}. O lado do canteiro é <b>${n}</b>, então √${t} = ${n}.`}}
+function genQuadradao(n,nome='um Quadradão'){
+ return{tema:'Desencantar',q:`${nome[0].toUpperCase()+nome.slice(1)} tem ${n*n} blocos, arrumados num quadrado. Qual Raiz desfaz o feitiço?`,...mk(n,[n*n,n+1,n-1,2*n],raiz),
+  exp:`${grade(n)}<br>${n} × ${n} = ${n*n}, então √${n*n} = <b>${n}</b>. Cuidado: a Raiz ${n*n} daria ${n*n} × ${n*n} = ${n**4} blocos!`}}
+function genImpares(k){const seq=[];for(let i=1;i<2*k;i+=2)seq.push(i);
+ return{tema:'Trilha dos Ímpares',q:`Quanto dá ${seq.join(' + ')}?`,...mk(k*k,[k*k+k,k*k-1,(k+1)*(k+1),k*k+2]),
+  exp:`${grade(k)}<br>Cada ímpar é um L que cerca o quadrado anterior. Somando os ${k} primeiros ímpares, dá ${k} × ${k} = <b>${k*k}</b>.`}}
+const RAIZ_GENS=[
+ function(){const n=ri(2,10);return{tema:'Raiz quadrada',q:`Quanto é √${n*n}?`,...mk(n,[n+1,n-1,2*n,n*n/2]),exp:`${n} × ${n} = ${n*n}, então √${n*n} = <b>${n}</b>.`}},
+ function(){const n=ri(4,12);return{tema:'Raiz quadrada',q:`Um terreno quadrado tem ${n*n} m² de área. Quanto mede cada lado?`,...mk(n,[n*n/4,n+2,n-2,4*n],v=>v+' m'),exp:`Lado × lado = área. ${n} × ${n} = ${n*n}, então cada lado mede <b>${n} m</b>.`}},
+ function(){const n=ri(4,12),ans=n*n,o=[ans-1,ans+2,n*(n+1),ans+n].filter(v=>Math.round(Math.sqrt(v))**2!==v);
+  return{tema:'Quadrados perfeitos',q:'Qual destes números é um quadrado perfeito?',...mk(ans,o),exp:`<b>${ans}</b> = ${n} × ${n}. Os outros ficam entre dois quadrados perfeitos e não têm raiz exata.`}},
+ ()=>genImpares(ri(3,7)),
+ ()=>genQuadradao(ri(4,10))];
+function aoEntrar(){
+ if(MID==='floresta'&&S.fl.e===0)say('',['Você atravessou o portão √ e chegou à Floresta das Raízes Quadradas.','Há raízes secas por toda parte. No meio da clareira, uma árvore muito velha parece olhar para você.']);
+}
+function warp(pt){
+ setMap(pt.para);Object.assign(P,{x:pt.px,y:pt.py,tx:pt.px,ty:pt.py,t:0,moving:false,dir:pt.dir});held.length=0;pisadas.clear();
+ send({t:'move',m:MID,x:P.tx,y:P.ty,d:P.dir});save();toca('clique',.5);aoEntrar();
+}
+// Chegou numa casa: passagem para outro mapa ou pedra da trilha.
+function chegou(){
+ const pt=PORTAIS.find(q=>q.de===MID&&q.x===P.x&&q.y===P.y);if(pt)return warp(pt);
+ if(MID==='floresta'&&map[P.y][P.x]==='p'&&S.fl.e===5){
+  const k=P.x+','+P.y;if(pisadas.has(k))return;pisadas.add(k);toca('clique',.35);
+  if(pisadas.size<TRILHA.n*TRILHA.n)return;
+  toca('premio');
+  say('Tábua de pedra',['Todas as pedras brilham!','Amarelo: 1 pedra. Laranja: 3. Rosa: 5. Roxo: 7. Cada cor é um L em volta do quadrado anterior.','Juntas, elas formam um quadrado de 4 por 4. Quanto dá a soma?'],
+   ()=>startQuiz(1,()=>{S.fl.e=6;save();say('',['1 + 3 + 5 + 7 = 16 = 4 × 4.','Somar os ímpares a partir do 1 sempre dá um quadrado perfeito!','Volte à Vovó Radix e conte o que você descobriu.'])},[()=>genImpares(4)]));
+ }
+}
+function falaRadix(){
+ const f=S.fl;
+ if(f.e===0)return say('Vovó Radix',[`Ah… visita. Que bom. Eu sou a Vovó Radix, a guardiã desta floresta.`,'Radix quer dizer "raiz" em latim. Dizem que o símbolo √ nasceu de um r bem esticado.','O Barão Elevado passou por aqui e elevou tudo ao quadrado. Os bichinhos viraram Quadradões, e minhas raízes foram arrancadas.','Para desfazer o feitiço, precisamos de Raízes. E Raízes nascem de canteiros quadrados.','Tome esta pá. Cave os três montinhos de terra da clareira e traga as sementes.'],
+  ()=>{f.e=1;save();toca('premio');say('',['Você ganhou uma pá!','Fique de frente para um montinho de terra e aperte A para cavar.'])});
+ if(f.e===1)return say('Vovó Radix',[`Cave os três montinhos de terra da clareira. Você já cavou ${pop(f.m)} de 3.`]);
+ if(f.e===2)return say('Vovó Radix',['Que belas sementes! Plante no canteiro aqui ao lado, a leste.','O segredo: o canteiro precisa ser um quadrado, sem sobrar nem faltar muda.']);
+ if(f.e===3)return say('Vovó Radix',['Paciência… Quando as mudas crescerem, é só colher no canteiro.']);
+ if(f.e===4)return say('Vovó Radix',['Uma Raiz 3! Com ela você pode desencantar o Trevão, que bloqueia a passagem ao norte.']);
+ if(f.e===5)return say('Vovó Radix',['Depois da passagem fica a Trilha dos Ímpares. Pise em todas as pedras e veja o que acontece.']);
+ if(f.e===6)return say('Vovó Radix',['Você voltou! Sinto minhas raízes mais fortes…','Os quadrados crescem somando ímpares, e a raiz faz o caminho de volta. Você entendeu as duas coisas.','Olhe só: folhas novas!'],
+  ()=>{f.e=7;save();updHud();toca('premio');say('',['Você ganhou a Insígnia da Raiz ★','Use o canteiro para plantar novas Raízes e completar seu Herbário (o √ no canto da tela).','O Bosque das Fileiras abre em breve.'])});
+ return say('Vovó Radix',['Quer treinar raízes comigo? Lá vêm 3 desafios!'],()=>startQuiz(3,()=>say('Vovó Radix',[`Muito bem! Placar total: ${S.cert} acertos em ${S.tent} tentativas.`]),RAIZ_GENS));
+}
+function falaTrevao(){
+ if(S.fl.e<4)return say('Trevão',['GRRR… nove… nove blocos…','(Um monstro de 9 blocos de trevo bloqueia a passagem. Parece enfeitiçado. Você ainda não tem nenhuma Raiz.)']);
+ say('',['O Trevão tem 9 blocos, arrumados em 3 fileiras de 3.','Escolha a Raiz que desfaz o feitiço!'],()=>startQuiz(1,()=>{S.fl.e=5;save();toca('premio');
+  say('Trevinho',['Os blocos se desmontam e, no lugar do Trevão, aparece um trevinho de 3 folhas!','Obrigado! O Barão Elevado me elevou ao quadrado: eu tinha 3 folhas e virei 3 × 3 = 9 blocos.','A Raiz 3 desfez o feitiço, porque √9 = 3. A passagem está livre!','(A sua Raiz 3 se gastou ao quebrar o feitiço. Raízes acabam: para ter outra, é preciso plantar de novo.)'])},[()=>genQuadradao(3,'o Trevão')]));
+}
+function cava(i){
+ const f=S.fl;
+ if(f.e<1)return say('',['A terra está fofa. Sem uma pá, não dá para cavar.']);
+ f.m|=1<<i;let tot=0;MONT.forEach((_,j)=>{if(f.m>>j&1)tot+=MONT_Q[j]});
+ if(pop(f.m)===3&&f.e===1)f.e=2;
+ save();toca('acerto');
+ say('',[`Você cavou e achou ${MONT_Q[i]} sementes!`,tot<9?`Agora você tem ${tot} de 9 sementes.`:'Agora você tem 9 sementes. Leve tudo para o canteiro da Vovó Radix!']);
+}
+function usaCanteiro(){
+ const f=S.fl;
+ if(f.e<2)return say('',['Um canteiro vazio, de 3 por 3 casas. Falta ter o que plantar.']);
+ if(f.e===2)return say('',['Você tem 9 sementes. Cada uma vira uma muda.'],()=>startQuiz(1,()=>{f.e=3;crescer=performance.now()+6000;save();
+  say('',['Você plantou 3 fileiras de 3 mudas: 3 × 3 = 9.','Agora espere um pouquinho as mudas crescerem.'])},[()=>genPlantio(9)]));
+ if(f.e===3){if(!pronto())return say('',['As mudas estão crescendo… Volte daqui a pouco.']);
+  f.e=4;f.h|=1<<3;save();updHud();toca('premio');
+  return say('',['Você colheu uma Raiz 3!','O canteiro tinha 9 mudas e o lado dele era 3. Por isso √9 = 3.','A Raiz 3 foi para o seu Herbário (o √ no canto da tela).'])}
+ if(f.e===4)return say('',['O canteiro descansa. Primeiro use sua Raiz 3 no Trevão, ao norte.']);
+ if(plantio){if(!pronto())return say('',['As mudas estão crescendo… Volte daqui a pouco.']);
+  const n=plantio.n;plantio=null;f.h|=1<<n;save();updHud();toca('premio');
+  return say('',[`Você colheu uma Raiz ${n}! √${n*n} = ${n}.`,`Seu Herbário tem ${pop(f.h)} Raízes.`])}
+ const falta=[];for(let n=2;n<=10;n++)if(!(f.h>>n&1))falta.push(n);
+ const n=pick(falta.length?falta:[2,3,4,5,6,7,8,9,10]),t=n*n;
+ say('',[`Você achou uma Semente ${t} pela floresta. Ela vira ${t} mudas.`],()=>startQuiz(1,()=>{plantio={n};crescer=performance.now()+4000;
+  say('',[`Você plantou ${n} fileiras de ${n} mudas. Espere crescer e colha!`])},[()=>genPlantio(t)]));
+}
+const PLACAS={'vila:3,10':['Vila Matema.','A leste: Ponte do Saber. Só atravessa quem resolve os desafios da Coruja Ábaco.','Ao norte, depois da ponte: Floresta das Raízes Quadradas.'],
+ 'floresta:11,7':['Trilha dos Ímpares.','Pise em todas as pedras. Cada cor forma um L.'],
+ 'floresta:25,5':['Bosque das Fileiras.','Caminho fechado por enquanto. Volte em breve!']};
+
 /* interação */
 function pressA(){
  if(mode==='dialog')return dlgAdvance();
  if(mode==='quiz'){if(Q.answered)quizNext();else choose(Q.sel);return}
  if(mode!=='play'||P.moving)return;
  const [dx,dy]=DIRS[P.dir],fx=P.x+dx,fy=P.y+dy;
- const n=npcs.find(n=>n.x===fx&&n.y===fy);
+ const n=npcsAqui().find(n=>em(n,fx,fy));
  if(n){
-  if(n.kind==='kid'){n.dir={up:'down',down:'up',left:'right',right:'left'}[P.dir];return say('Bia',[`Oi, ${S.name}! A Coruja Ábaco guarda a ponte no fim deste caminho, a leste.`,'Ela só deixa passar quem resolve os desafios de matemática dela.','Dica: quando errar, leia a explicação. Ela ajuda no próximo!'],()=>n.dir='down')}
+  if(n.kind==='radix')return falaRadix();
+  if(n.kind==='trevao')return falaTrevao();
+  if(n.kind==='trevinho')return say('Trevinho',S.fl.e<6?['A Trilha dos Ímpares fica logo ali. Pise em todas as pedras!']:['Obrigado de novo! Um dia ainda vou ter quatro folhas… mas sem virar 16 blocos!']);
+  if(n.kind==='kid'){n.dir={up:'down',down:'up',left:'right',right:'left'}[P.dir];return say('Bia',S.chest?[`${S.name}, você viu? Apareceu um portão em forma de √ ao norte, depois da ponte!`,'Dizem que ele leva à Floresta das Raízes Quadradas. Tem uns bichos feitos de blocos espiando a vila…']:[`Oi, ${S.name}! A Coruja Ábaco guarda a ponte no fim deste caminho, a leste.`,'Ela só deixa passar quem resolve os desafios de matemática dela.','Dica: quando errar, leia a explicação. Ela ajuda no próximo!'],()=>n.dir='down')}
   if(!S.owl)return say('Coruja Ábaco',[`Huu-huu! Olá, ${S.name}. Eu sou a Coruja Ábaco, guardiã da Ponte do Saber.`,'Para atravessar, resolva 3 desafios de matemática.','Se errar, sem problema: eu explico e trago outro. Pronto?'],()=>startQuiz(3,()=>{S.owl=true;placeOwl();save();updHud();say('Coruja Ábaco',[`Muito bem, ${S.name}! Você pensou com calma e acertou.`,'A ponte está livre. Do outro lado há um baú esperando por você!'])}));
   if(!S.chest)return say('Coruja Ábaco',['A ponte está livre! O baú fica logo depois dela.']);
   return say('Coruja Ábaco',['Quer treinar mais um pouco? Lá vêm mais 3 desafios!'],()=>startQuiz(3,()=>say('Coruja Ábaco',[`Ótimo treino! Placar total: ${S.cert} acertos em ${S.tent} tentativas.`])));
  }
  const t=map[fy]&&map[fy][fx];
- if(t==='S')return say('Placa',['Vila Matema.','A leste: Ponte do Saber. Só atravessa quem resolve os desafios da Coruja Ábaco.']);
+ if(t==='S')return say('Placa',PLACAS[MID+':'+fx+','+fy]||['…']);
+ if(t==='o'){const i=MONT.findIndex(([a,b])=>a===fx&&b===fy);if(i>=0&&!montCavado(fx,fy))return cava(i)}
+ if(t==='c')return usaCanteiro();
+ if(t==='Q')return say('Tábua de pedra',S.fl.e>=6?['1 + 3 + 5 + 7 = 16 = 4 × 4.','Somar os ímpares a partir do 1 sempre dá um quadrado perfeito.']:S.fl.e===5?[`Pise em todas as pedras da trilha. Você já pisou em ${pisadas.size} de 16.`]:['Letras gastas: "pise… todas… pedras…". Ainda não dá para chegar na trilha.']);
+ if(t==='G')return say('',['Um portão de pedra em forma de √, coberto de raízes.']);
  if(t==='D')return say('',['A porta da sua casa. Melhor explorar a vila primeiro!']);
  if(t==='C'){if(S.chest)return say('',['O baú está vazio. A insígnia já é sua!']);
-  S.chest=true;save();updHud();toca('premio');return say('',['Você abriu o baú…','Ganhou a Insígnia da Aritmética ★',`Placar: ${S.cert} acertos em ${S.tent} tentativas.`,'Fim deste protótipo. Fale com a Coruja Ábaco se quiser treinar mais!'])}
+  S.chest=true;save();updHud();toca('premio');return say('',['Você abriu o baú…','Ganhou a Insígnia da Aritmética ★',`Placar: ${S.cert} acertos em ${S.tent} tentativas.`,'Ao norte, depois da ponte, apareceu um portão de pedra em forma de √. Aonde será que ele leva?'])}
 }
 function pressB(){if(mode==='dialog'){const L=dlg.lines[dlg.i];if(dlg.shown<L.length)dlgAdvance()}}
 
-function blocked(x,y){if(x<0||y<0||x>=W||y>=H)return true;if(SOLID.includes(map[y][x]))return true;return npcs.some(n=>n.x===x&&n.y===y)}
+function blocked(x,y){if(x<0||y<0||x>=W||y>=H)return true;const t=map[y][x];if(SOLID.includes(t))return true;if(t==='o'&&MID==='floresta'&&!montCavado(x,y))return true;return npcsAqui().some(n=>em(n,x,y))}
 function update(dt){
  if(mode==='dialog'){const L=dlg.lines[dlg.i];if(L&&dlg.shown<L.length){dlg.shown=Math.min(L.length,dlg.shown+dt*0.045);$('txt').textContent=L.slice(0,Math.floor(dlg.shown))}}
- if(P.moving){P.t+=dt/170;if(P.t>=1){P.x=P.tx;P.y=P.ty;P.moving=false;P.t=0;P.steps++}}
+ if(P.moving){P.t+=dt/170;if(P.t>=1){P.x=P.tx;P.y=P.ty;P.moving=false;P.t=0;P.steps++;chegou()}}
  if(!P.moving&&mode==='play'){const d=held[held.length-1];if(d){const od=P.dir;P.dir=d;const [dx,dy]=DIRS[d];if(!blocked(P.x+dx,P.y+dy)){P.tx=P.x+dx;P.ty=P.y+dy;P.moving=true;P.t=0;pushP()}else if(od!==d)pushP()}}
  updOthers(dt);
 }
@@ -556,13 +686,20 @@ function render(time){
  const cx=cam(px,VW,W*16),cy=cam(py,VH,H*16);
  const x0=Math.floor(cx/16),y0=Math.floor(cy/16);
  for(let ty=y0;ty<=y0+Math.ceil(VH/16)+1;ty++)for(let tx=x0;tx<=x0+Math.ceil(VW/16)+1;tx++){const t=ty>=0&&ty<H&&tx>=0&&tx<W?map[ty][tx]:'T';drawTile(t,tx*16-cx,ty*16-cy,tx,ty,time)}
- const ents=npcs.map(n=>({y:n.y*16,f:()=>n.kind==='owl'?drawOwl(g,n.x*16-cx,n.y*16-cy,time):drawChar(g,n.x*16-cx,n.y*16-cy,n.dir,0,n.pal)}));
+ const ents=npcsAqui().map(n=>({y:(n.y+(n.h||1)-1)*16,f:()=>{const x=n.x*16-cx,y=n.y*16-cy;
+  if(n.kind==='owl')return drawOwl(g,x,y,time);
+  if(n.kind==='radix'){img('radix',x,y);if(S.fl.e>=7)folhas(x,y);if(S.fl.e===0||S.fl.e===6)bubble(x+16,y+6,time);return}
+  if(n.kind==='trevao'){img('trevao',x,y+Math.floor(time/600)%2);brilho(x,y,time);return}
+  if(n.kind==='trevinho')return img('trevinho',x,y-Math.floor(time/400)%2);
+  drawChar(g,x,y,n.dir,0,n.pal)}}));
+ for(const [ax,ay] of ARV[MID])ents.push({y:ay*16+8,f:()=>img('arvore',ax*16-cx,ay*16-cy)});
+ const GT=GATE[MID];if(GT)ents.push({y:(GT[1]+1)*16+8,f:()=>img('portao',GT[0]*16-cx,GT[1]*16-cy)});
  const step=P.moving?(P.t<.5?(P.steps%2?1:2):0):0;
- for(const o of others.values())ents.push({y:o.py,f:()=>drawChar(g,Math.round(o.px-cx),Math.round(o.py-cy),o.d,o.mv?(Math.floor(time/110)%2?1:2):0,o.pal)});
+ for(const o of others.values())if(o.m===MID)ents.push({y:o.py,f:()=>drawChar(g,Math.round(o.px-cx),Math.round(o.py-cy),o.d,o.mv?(Math.floor(time/110)%2?1:2):0,o.pal)});
  ents.push({y:py,f:()=>drawChar(g,Math.round(px-cx),Math.round(py-cy),P.dir,step,pal())});
  CAM.x=cx;CAM.y=cy;CAM.px=px;CAM.py=py;placeTags(time);
  ents.sort((a,b)=>a.y-b.y).forEach(e=>e.f());
- if(!S.owl)bubble(owl.x*16-cx,owl.y*16-cy,time);
+ if(!S.owl&&MID==='vila')bubble(owl.x*16-cx,owl.y*16-cy,time);
 }
 let last=0;
 function loop(t){const dt=Math.min(50,t-(last||t));last=t;update(dt);render(t);requestAnimationFrame(loop)}
@@ -614,7 +751,7 @@ function swatchesAll(){
 const order=['down','left','up','right'];
 function preview(t){if(mode==='create'){pg.clearRect(0,0,16,16);drawChar(pg,0,0,Math.floor(t/1200)%2?'left':'right',[0,1,0,1][Math.floor(t/220)%4],pal())}requestAnimationFrame(preview)}
 requestAnimationFrame(preview);
-function updHud(){$('hn').textContent=S.name;$('hb').textContent='★ '+(S.chest?1:0);send({t:'badge',b:S.chest?1:0})}
+function updHud(){$('hn').textContent=S.name;$('hb').textContent='★ '+((S.chest?1:0)+(S.fl.e>=7?1:0))+'  √ '+pop(S.fl.h);send({t:'badge',b:S.chest?1:0})}
 const TELAS=['s-amb','s-lista','s-cod','s-av'];
 const tela=id=>{TELAS.forEach(t=>$(t).hidden=t!==id);const f=$(id).querySelector('input,button:not(.voltar)');if(f&&id!=='s-av')setTimeout(()=>f.focus(),0)};
 document.querySelectorAll('.voltar').forEach(b=>b.onclick=()=>tela(b.dataset.v));
@@ -646,7 +783,8 @@ $('s-cod').addEventListener('submit',async e=>{
 function entrou(d,volta){
  ME=d.aluno;S={...NOVO,look:sorteia(),name:ME.nome};
  const p=d.perfil;
- if(p){Object.assign(S,{look:limpaLook(p.look),owl:p.owl,chest:p.chest,intro:p.intro,cert:p.cert,tent:p.tent});Object.assign(P,{x:p.x,y:p.y,tx:p.x,ty:p.y,t:0,moving:false,dir:p.d})}
+ setMap(p?p.m:'vila');plantio=null;crescer=0;pisadas.clear();
+ if(p){Object.assign(S,{look:limpaLook(p.look),owl:p.owl,chest:p.chest,intro:p.intro,cert:p.cert,tent:p.tent,fl:limpaFl(p.fl)});Object.assign(P,{x:p.x,y:p.y,tx:p.x,ty:p.y,t:0,moving:false,dir:p.d})}
  else Object.assign(P,{x:4,y:5,tx:4,ty:5,t:0,moving:false,dir:'down'});
  syncSw.forEach(f=>f());placeOwl();
  $('ct').textContent=p?`Que bom te ver de novo, ${ME.nome}!`:`Boas-vindas, ${ME.nome}! Monte seu avatar.`;
@@ -698,14 +836,15 @@ const chat=$('chat');
 PHRASES.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.disabled=true;b.onclick=()=>sayP(i);chat.append(b)});
 const me={say:null,sayAt:0};
 const send=o=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))};
-function pushP(){if(mode==='create')return;send({t:'move',x:P.tx,y:P.ty,d:P.dir})}
+function pushP(){if(mode==='create')return;send({t:'move',m:MID,x:P.tx,y:P.ty,d:P.dir})}
 function sayP(i){me.say=PHRASES[i];me.sayAt=performance.now();send({t:'say',k:i})}
 const int=(v,a,b,d)=>Number.isInteger(v)&&v>=a&&v<=b?v:d;
 function upsert(p){
  if(!p||typeof p.id!=='string'||p.id===myId)return;
  let o=others.get(p.id);
- const x=int(p.x,0,W-1,o?o.x:4),y=int(p.y,0,H-1,o?o.y:5);
+ const x=int(p.x,0,99,o?o.x:4),y=int(p.y,0,99,o?o.y:5);
  if(!o){o={px:x*16,py:y*16,tag:document.createElement('div'),bub:document.createElement('div'),say:null,sayAt:0,b:0};o.tag.className='tag';o.bub.className='say';o.bub.hidden=true;$('tags').append(o.tag,o.bub);others.set(p.id,o)}
+ if(typeof p.m==='string'&&MAPAS[p.m]){if(o.m&&o.m!==p.m){o.px=x*16;o.py=y*16}o.m=p.m}else if(!o.m)o.m='vila';
  o.x=x;o.y=y;if(DIRS[p.d])o.d=p.d;else if(!o.d)o.d='down';
  if(p.look)o.pal=limpaLook(p.look);else if(o.pal===undefined)o.pal=limpaLook(null);
  if(typeof p.name==='string')o.name=p.name.slice(0,16);
@@ -722,7 +861,7 @@ function onMsg(ev){
  else if(m.t==='join'||m.t==='move'||m.t==='badge')upsert(m.p||m);
  else if(m.t==='leave')drop(m.id);
  else if(m.t==='say'){const o=others.get(m.id);if(o&&PHRASES[m.k]!==undefined){o.say=PHRASES[m.k];o.sayAt=performance.now()}}
- else if(m.t==='pos'){Object.assign(P,{x:m.x,y:m.y,tx:m.x,ty:m.y,t:0,moving:false})}
+ else if(m.t==='pos'){if(typeof m.m==='string')setMap(m.m);Object.assign(P,{x:m.x,y:m.y,tx:m.x,ty:m.y,t:0,moving:false})}
  else if(m.t==='full'){online=false;$('hon').textContent='Turma cheia'}
  else if(m.t==='auth'){return sair()}
  updOnline();
@@ -732,7 +871,7 @@ function connect(){
  if(ws){ws.onclose=null;ws.close()}
  clearOthers();online=false;updOnline();
  ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
- ws.onopen=()=>send({t:'hello',ficha:FICHA,look:S.look,x:P.tx,y:P.ty,d:P.dir,b:S.chest?1:0});
+ ws.onopen=()=>send({t:'hello',ficha:FICHA,look:S.look,m:MID,x:P.tx,y:P.ty,d:P.dir,b:S.chest?1:0});
  ws.onmessage=onMsg;
  ws.onclose=()=>{online=false;clearOthers();updOnline();if(mode!=='create'){const w=Math.min(15000,1000*2**retry++);setTimeout(()=>{if(mode!=='create')connect()},w)}};
 }
@@ -751,6 +890,7 @@ function placeTags(){
  $('tags').hidden=!show;if(!show)return;
  const pos=(el,wx,wy)=>{el.style.left=((wx-CAM.x)*SC)+'px';el.style.top=((wy-CAM.y)*SC)+'px'};
  for(const o of others.values()){
+  o.tag.hidden=o.m!==MID;if(o.m!==MID){o.bub.hidden=true;continue}
   pos(o.tag,o.px+8,o.py-1);
   const on=o.say&&now-o.sayAt<5000;o.bub.hidden=!on;if(on){o.bub.textContent=o.say;pos(o.bub,o.px+8,o.py-9)}
  }
@@ -759,7 +899,7 @@ function placeTags(){
 }
 /* tela cheia: escala inteira para os pixels ficarem nítidos; o mapa cobre a tela toda */
 let SC=3;
-function resize(){const w=innerWidth,h=innerHeight;SC=Math.max(2,Math.ceil(Math.max(w/(W*16),h/(H*16))));if(w<700&&SC<3)SC=3;cv.width=Math.ceil(w/SC);cv.height=Math.ceil(h/SC);cv.style.width=cv.width*SC+'px';cv.style.height=cv.height*SC+'px';g.imageSmoothingEnabled=false}
+function resize(){const w=innerWidth,h=innerHeight;SC=Math.max(2,Math.ceil(Math.max(w/(30*16),h/(20*16))));if(w<700&&SC<3)SC=3;cv.width=Math.ceil(w/SC);cv.height=Math.ceil(h/SC);cv.style.width=cv.width*SC+'px';cv.style.height=cv.height*SC+'px';g.imageSmoothingEnabled=false}
 addEventListener('resize',resize);resize();
 placeOwl();grow();
 requestAnimationFrame(loop);

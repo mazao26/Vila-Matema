@@ -7,7 +7,7 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { WebSocketServer } from 'ws';
-import { MAP_SRC, W, H, SOLID, limpaLook } from './public/mundo.js';
+import { MAPAS, SOLID, PORTAIS, limpaLook, limpaFl } from './public/mundo.js';
 import { TURMAS, turmaValida } from './dados/turmas.js';
 import { criaArmazem } from './dados/armazem.js';
 
@@ -16,8 +16,11 @@ const N_FRASES = 6;
 const PUBLIC = fileURLToPath(new URL('./public/', import.meta.url));
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.mp3': 'audio/mpeg' };
 
-const mapa = MAP_SRC.map(r => (r + '.'.repeat(W)).slice(0, W));
-export const andavel = (x, y) => Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < W && y < H && !SOLID.includes(mapa[y][x]);
+const mapas = Object.fromEntries(Object.entries(MAPAS).map(([k, m]) => [k, { ...m, src: m.src.map(r => (r + '.'.repeat(m.w)).slice(0, m.w)) }]));
+export const andavel = (x, y, m = 'vila') => {
+  const M = mapas[m];
+  return !!M && Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < M.w && y < M.h && !SOLID.includes(M.src[y][x]);
+};
 export const limpaNome = v => String(v ?? '').normalize('NFC').replace(/[\p{C}<>]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 40);
 // Nome curto mostrado em cima do personagem: inteiro se couber, senão primeiro nome + inicial.
 export const apelido = n => { if (n.length <= 16) return n; const p = n.split(' '); return p.length > 1 ? `${p[0].slice(0, 13)} ${p[p.length - 1][0]}.` : n.slice(0, 16); };
@@ -27,13 +30,15 @@ const DIRS = ['up', 'down', 'left', 'right'];
 // Só o que o jogo usa, dentro dos limites.
 export function limpaPerfil(p) {
   p = p && typeof p === 'object' ? p : {};
-  let x = int(p.x, 0, W - 1, 4), y = int(p.y, 0, H - 1, 5);
-  if (!andavel(x, y)) { x = 4; y = 5; }
+  const m = Object.hasOwn(MAPAS, p.m) ? p.m : 'vila', M = MAPAS[m];
+  let x = int(p.x, 0, M.w - 1, M.start.x), y = int(p.y, 0, M.h - 1, M.start.y);
+  if (!andavel(x, y, m)) { x = M.start.x; y = M.start.y; }
   return {
     look: limpaLook(p.look),
     owl: p.owl === true, chest: p.chest === true, intro: p.intro === true,
     cert: int(p.cert, 0, 1e6, 0), tent: int(p.tent, 0, 1e6, 0),
-    x, y, d: DIRS.includes(p.d) ? p.d : 'down',
+    m, x, y, d: DIRS.includes(p.d) ? p.d : 'down',
+    fl: limpaFl(p.fl),
   };
 }
 
@@ -155,7 +160,7 @@ export async function criaServidor({ armazem, senhaProfessor = process.env.ADMIN
   });
 
   const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 1024 });
-  const publico = j => ({ id: j.id, name: j.name, look: j.look, x: j.x, y: j.y, d: j.d, b: j.b });
+  const publico = j => ({ id: j.id, name: j.name, look: j.look, m: j.m, x: j.x, y: j.y, d: j.d, b: j.b });
   function difunde(turma, msg, exceto) {
     const sala = salas.get(turma);
     if (!sala) return;
@@ -185,8 +190,8 @@ export async function criaServidor({ armazem, senhaProfessor = process.env.ADMIN
         const sala = salas.get(a.turma);
         sala.get(a.id)?.ws.close(); // mesma pessoa em outra aba: fica a mais nova
         if (sala.size >= MAX_POR_TURMA && !sala.has(a.id)) { ws.send(JSON.stringify({ t: 'full' })); return ws.close(); }
-        const p = limpaPerfil({ ...a.perfil, look: m.look, x: m.x, y: m.y, d: m.d });
-        j = { id: a.id, ws, turma: a.turma, name: apelido(a.nome), look: p.look, x: p.x, y: p.y, d: p.d, b: m.b === 1 ? 1 : 0 };
+        const p = limpaPerfil({ ...a.perfil, look: m.look, m: m.m, x: m.x, y: m.y, d: m.d });
+        j = { id: a.id, ws, turma: a.turma, name: apelido(a.nome), look: p.look, m: p.m, x: p.x, y: p.y, d: p.d, b: m.b === 1 ? 1 : 0 };
         sala.set(j.id, j);
         ws.send(JSON.stringify({ t: 'welcome', id: j.id, turma: a.turma, players: [...sala.values()].filter(o => o !== j).map(publico) }));
         difunde(a.turma, { t: 'join', p: publico(j) }, j);
@@ -196,10 +201,19 @@ export async function criaServidor({ armazem, senhaProfessor = process.env.ADMIN
 
       if (m.t === 'move') {
         const x = m.x, y = m.y, d = DIRS.includes(m.d) ? m.d : j.d;
-        const passo = Math.abs(x - j.x) + Math.abs(y - j.y);
-        if (passo > 1 || !andavel(x, y)) return ws.send(JSON.stringify({ t: 'pos', x: j.x, y: j.y }));
+        const mapa = m.m === undefined ? j.m : m.m;
+        const recusa = () => ws.send(JSON.stringify({ t: 'pos', m: j.m, x: j.x, y: j.y }));
+        if (mapa !== j.m) {
+          // Troca de mapa só pela passagem em que a pessoa está, chegando no lugar certo.
+          const pt = PORTAIS.find(q => q.de === j.m && q.para === mapa && q.x === j.x && q.y === j.y);
+          if (!pt || x !== pt.px || y !== pt.py) return recusa();
+          j.m = mapa;
+        } else {
+          const passo = Math.abs(x - j.x) + Math.abs(y - j.y);
+          if (passo > 1 || !andavel(x, y, j.m)) return recusa();
+        }
         j.x = x; j.y = y; j.d = d;
-        difunde(j.turma, { t: 'move', p: { id: j.id, x, y, d } }, j);
+        difunde(j.turma, { t: 'move', p: { id: j.id, m: j.m, x, y, d } }, j);
       } else if (m.t === 'say') {
         const k = int(m.k, 0, N_FRASES - 1, -1);
         if (k < 0 || agora - ultimaFala < 1500) return;
