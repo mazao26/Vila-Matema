@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Pixelify+Sans:wght@400;600;700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--fl:'Atkinson Hyperlegible',Nunito,sans-serif;--acc:#ff5c47;--paper:#fffdf5;--line:#1d1a24;--ink2:#25224a;--blue:#2747c9}
+:root{--fl:'Atkinson Hyperlegible',Nunito,sans-serif;--acc:#ff5c47;--paper:#fffdf5;--line:#1d1a24;--ink2:#fffdf5;--sub:#5a5480;--chip:#eef0ff;--blue:#2747c9}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:#1f5f2e;color:#1d1a24;font:16px/1.5 Nunito,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
@@ -70,50 +70,50 @@ body.grande .chat button{font-size:16px}
 .fr i{font-style:normal}.fr i:first-child{border-bottom:2px solid currentColor;padding:0 2px}
 .cont{font:inherit;margin-top:.4em;background:var(--acc);color:#fff;border:2px solid var(--line);border-radius:6px;padding:.25em .9em;cursor:pointer;min-height:44px}
 /* criação de personagem */
-#create{position:absolute;inset:0;display:grid;place-items:center;padding:16px;overflow:auto;background:rgba(20,18,40,.55)}
-.card{background:var(--ink2);color:#f4f1ff;border:3px solid var(--line);border-radius:12px;box-shadow:0 20px 50px rgba(0,0,0,.45);padding:clamp(16px,3vw,28px);width:min(560px,100%);display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 20px}
+#create{position:absolute;inset:0;display:grid;place-items:center;padding:16px;overflow:auto;background:rgba(20,18,40,.25)}
+.card{background:var(--ink2);color:var(--line);border:3px solid var(--line);border-radius:12px;box-shadow:inset 0 0 0 2px #d9d1b8,0 20px 50px rgba(0,0,0,.3);padding:clamp(16px,3vw,28px);width:min(560px,100%);display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 20px}
 .card h1{grid-column:1/-1;margin:0;font:700 clamp(34px,6vw,48px)/1.05 'Pixelify Sans',sans-serif}
-.card h2{grid-column:1/-1;margin:-6px 0 0;font:600 18px/1.2 var(--fl);color:#c9c4ef}
+.card h2{grid-column:1/-1;margin:-6px 0 0;font:600 18px/1.2 var(--fl);color:var(--sub)}
 .prev{display:grid;place-items:center;background:#5fb04a;border-radius:8px;padding:8px;align-self:start;box-shadow:inset 0 0 0 3px var(--line)}
 #pv{width:clamp(96px,22vw,144px);aspect-ratio:1;image-rendering:pixelated}
 .opts{display:grid;gap:6px;font-size:14px}
 .opts label{font-weight:800}
-.opts small{color:#b9b4d8;font-size:13px}
+.opts small{color:var(--sub);font-size:13px}
 #nm-x{font:600 16px var(--fl);width:100%;max-width:260px;padding:7px 9px;border-radius:5px;border:2px solid var(--line);background:var(--paper);color:var(--line)}
 .sw{display:flex;flex-wrap:wrap;gap:8px}
 .avs{display:grid;grid-template-columns:repeat(5,40px);gap:6px}
 .avs button{width:40px;height:40px;padding:2px;border:3px solid var(--line);border-radius:8px;cursor:pointer;background:#5fb04a}
-.avs button[aria-pressed=true]{outline:3px solid #fff;outline-offset:1px;background:#ffd23f}
+.avs button[aria-pressed=true]{outline:3px solid var(--blue);outline-offset:1px;background:#ffd23f}
 .avs canvas{width:100%;height:100%;image-rendering:pixelated;display:block}
 .ed{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;align-items:center}
 .edl{font-weight:800}
 .ed .sw{gap:6px}
 .ed .sw button{width:28px;height:28px}
 .st{display:flex;align-items:center;gap:6px}
-.st span{flex:1;text-align:center;font:600 15px var(--fl);background:#332f63;border-radius:6px;padding:4px 6px;min-height:32px;line-height:24px}
+.st span{flex:1;text-align:center;font:600 15px var(--fl);background:var(--chip);border:2px solid var(--line);border-radius:6px;padding:2px 6px;min-height:32px;line-height:24px}
 .st button{width:36px;height:36px;flex:none;font:700 20px/1 Nunito;background:var(--paper);color:var(--line);border:2px solid var(--line);border-radius:6px;cursor:pointer;padding:0}
 #sortear{justify-self:start}
-.credito{grid-column:1/-1;margin:0;color:#8e89b8;font-size:13px}
+.credito{grid-column:1/-1;margin:0;color:var(--sub);font-size:13px}
 .credito a{color:inherit}
 .sw button{width:32px;height:32px;border-radius:50%;border:3px solid var(--line);cursor:pointer;padding:0}
-.sw button[aria-pressed=true]{outline:3px solid #fff;outline-offset:1px}
+.sw button[aria-pressed=true]{outline:3px solid var(--blue);outline-offset:1px}
 .go{grid-column:1/-1;justify-self:start;font:700 18px var(--fl);background:var(--acc);color:#fff;border:3px solid var(--line);border-radius:8px;padding:8px 20px;cursor:pointer;box-shadow:0 4px 0 var(--line);min-height:48px}
 .go:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
-.keys{grid-column:1/-1;margin:0;color:#b9b4d8;font-size:14px}
-.keys kbd{font:600 13px var(--fl);background:#f4f1ff;color:var(--ink2);border-radius:3px;padding:0 5px}
+.keys{grid-column:1/-1;margin:0;color:var(--sub);font-size:14px}
+.keys kbd{font:600 13px var(--fl);background:var(--chip);color:var(--line);border:1px solid var(--line);border-radius:3px;padding:0 5px}
 @media(max-width:480px){.card{grid-template-columns:1fr}.prev{justify-self:start}}
 .card.simples{display:flex;flex-direction:column;gap:12px}
 .ambs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.ambs button{font:700 19px/1.2 var(--fl);text-align:left;color:#fff;background:#332f63;border:3px solid var(--line);border-left:14px solid var(--c);border-radius:8px;padding:16px 14px;min-height:72px;cursor:pointer}
-.ambs button:hover{background:#3d3975}
-.ambs button.prof{grid-column:1/-1;background:#2b2850}
+.ambs button{font:700 19px/1.2 var(--fl);text-align:left;color:var(--line);background:var(--chip);border:3px solid var(--line);border-left:14px solid var(--c);border-radius:8px;padding:16px 14px;min-height:72px;cursor:pointer}
+.ambs button:hover{background:#dfe3ff}
+.ambs button.prof{grid-column:1/-1;background:#f3efe2}
 .nomes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:55vh;overflow:auto;padding:2px}
 .nomes button{font:700 15px Nunito;text-align:left;background:var(--paper);color:var(--line);border:2px solid var(--line);border-radius:6px;padding:8px 10px;min-height:44px;cursor:pointer}
-.voltar,.link{align-self:flex-start;font:700 14px Nunito;background:none;border:0;color:#c9c4ef;padding:6px 0;min-height:36px;cursor:pointer;text-decoration:underline}
+.voltar,.link{align-self:flex-start;font:700 14px Nunito;background:none;border:0;color:var(--blue);padding:6px 0;min-height:36px;cursor:pointer;text-decoration:underline}
 #cod{font:600 20px var(--fl);width:100%;max-width:280px;padding:8px 10px;border-radius:5px;border:2px solid var(--line);background:var(--paper);color:var(--line)}
 .card label{font-weight:800}
-.erro{margin:0;color:#ffb3a6;min-height:1.4em;font-weight:700}
-.msg{color:#c9c4ef;margin:0}
+.erro{margin:0;color:#c0392b;min-height:1.4em;font-weight:700}
+.msg{color:var(--sub);margin:0}
 /* controles de toque: só aparecem em telas de toque */
 .pad{display:none}
 @media(hover:none) and (pointer:coarse){
@@ -651,6 +651,7 @@ function entrou(d,volta){
  syncSw.forEach(f=>f());placeOwl();
  $('ct').textContent=p?`Que bom te ver de novo, ${ME.nome}!`:`Boas-vindas, ${ME.nome}! Monte seu avatar.`;
  $('go').textContent=p?'Continuar aventura':'Começar aventura';
+ if(p)return comeca();
  tela('s-av');
 }
 function sair(){
@@ -674,13 +675,14 @@ $('edita-av').onclick=()=>{
  $('opcoes').hidden=true;saveNow();mode='create';$('hud').hidden=true;$('dlg').hidden=true;$('quiz').hidden=true;$('create').hidden=false;grow();
  $('ct').textContent='Mude o que quiser no seu avatar.';$('go').textContent='Voltar ao jogo';tela('s-av');
 };$('sair2').onclick=sair;
-$('s-av').addEventListener('submit',e=>{
- e.preventDefault();
+$('s-av').addEventListener('submit',e=>{e.preventDefault();comeca()});
+// Entra no mapa. O editor de avatar só abre sozinho na primeira entrada; depois, pelo menu Opções.
+function comeca(){
  save();connect();
  $('create').hidden=true;$('hud').hidden=false;updHud();placeOwl();mode='play';grow();
  document.activeElement&&document.activeElement.blur();
  if(!S.intro){S.intro=true;save();say('',[`${S.name}, boas-vindas à Vila Matema!`,'Use as setas ou o direcional para andar. Aperte A (ou Espaço) virado para alguém para conversar.','Siga o caminho de terra até a ponte, a leste.'])}
-});
+}
 setInterval(()=>{if(mode!=='create')saveNow()},15000);
 addEventListener('pagehide',()=>{if(mode!=='create')saveNow(true)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode!=='create')saveNow(true)});
