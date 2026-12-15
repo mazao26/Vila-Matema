@@ -3,6 +3,7 @@ Arte dos pacotes Kenney (www.kenney.nl), licença Creative Commons Zero (CC0):
 - tiny-dungeon.png: Tiny Dungeon
 - tiny-battle.png: Tiny Battle (só a água)
 - roguelike-chars.png: Roguelike Characters 2.0 (avatar em camadas)
+- deserto/*.png e ../som/*.mp3: Desert Shooter Pack 1.0 (tiles, interface, personagens, criaturas e sons; sem as armas)
 
 	
 

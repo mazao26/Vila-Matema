@@ -14,7 +14,7 @@ import { criaArmazem } from './dados/armazem.js';
 const MAX_POR_TURMA = Number(process.env.MAX_POR_TURMA) || 40;
 const N_FRASES = 6;
 const PUBLIC = fileURLToPath(new URL('./public/', import.meta.url));
-const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
+const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.mp3': 'audio/mpeg' };
 
 const mapa = MAP_SRC.map(r => (r + '.'.repeat(W)).slice(0, W));
 export const andavel = (x, y) => Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < W && y < H && !SOLID.includes(mapa[y][x]);

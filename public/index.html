@@ -24,7 +24,8 @@ body{margin:0;background:#1f5f2e;color:#1d1a24;font:16px/1.5 Nunito,system-ui,sa
 #hud{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:8px;align-items:center;font:600 16px 'Pixelify Sans';color:#fff;pointer-events:none}
 #hud span{background:rgba(20,18,40,.72);padding:4px 10px;border-radius:6px}
 #hud #hb{margin-left:auto}
-#reset{pointer-events:auto;font:700 14px Nunito;background:rgba(20,18,40,.72);color:#fff;border:0;border-radius:6px;padding:0 12px;min-height:36px;cursor:pointer}
+#som[aria-pressed=false]{opacity:.7}
+#reset,#som{pointer-events:auto;font:700 14px Nunito;background:rgba(20,18,40,.72);color:#fff;border:0;border-radius:6px;padding:0 12px;min-height:36px;cursor:pointer}
 /* frases rápidas */
 .chat{position:absolute;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px;max-width:calc(100% - 20px);overflow-x:auto;padding:6px;background:rgba(20,18,40,.55);border-radius:28px;scrollbar-width:none}
 .chat span{font:600 15px 'Pixelify Sans';color:#fff;align-self:center;padding:0 4px 0 8px;flex:none}
@@ -119,7 +120,7 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 <div id="screen">
  <canvas id="cv" width="240" height="160"></canvas>
  <div id="tags"></div>
- <div id="hud" hidden><span id="hn"></span><span id="hon">Sozinho</span><span id="hb">★ 0</span><button id="reset" type="button">Sair</button></div>
+ <div id="hud" hidden><span id="hn"></span><span id="hon">Sozinho</span><span id="hb">★ 0</span><button id="som" type="button" aria-pressed="true">Som ligado</button><button id="reset" type="button">Sair</button></div>
  <div class="chat" id="chat" hidden><span>Falar:</span></div>
  <div class="pad" id="pad" hidden>
   <div class="dp">
@@ -165,7 +166,7 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
    </div>
    <button class="go" type="submit" id="go">Começar aventura</button>
    <p class="keys">No computador: <kbd>setas</kbd> ou <kbd>WASD</kbd> para andar, <kbd>Espaço</kbd> ou <kbd>Enter</kbd> para conversar, <kbd>1</kbd>–<kbd>4</kbd> para responder. No celular, use os botões na tela. <button type="button" class="link" id="sair2">Não é você? Sair</button></p>
-   <p class="credito">Arte: pacotes Tiny Town, Tiny Dungeon, Tiny Battle e Roguelike Characters de <a href="https://kenney.nl" target="_blank" rel="noopener">Kenney</a> (CC0).</p>
+   <p class="credito">Arte: pacotes Tiny Town, Tiny Dungeon, Tiny Battle, Roguelike Characters e Desert Shooter (sons) de <a href="https://kenney.nl" target="_blank" rel="noopener">Kenney</a> (CC0).</p>
   </form>
  </div>
 </div>
@@ -225,6 +226,11 @@ function avatar(l){
 }
 const sorteia=()=>{const l={};for(const [k,n] of Object.entries(LOOK_N))l[k]=Math.floor(Math.random()*n);l.b=Math.random()<.85?0:l.b;l.h=Math.random()<.6?0:l.h;l.o=Math.random()<.7?0:l.o;return l};
 const OUT='#1a1420';
+/* sons: Kenney Desert Shooter Pack (CC0) */
+const SOM={};for(const n of ['acerto','erro','clique','premio'])SOM[n]=new Audio(`som/${n}.mp3`);
+let somOn=true;try{somOn=localStorage.getItem('vilaMatema.som')!=='0'}catch(e){}
+function toca(n,vol=.5){if(!somOn)return;const a=SOM[n];try{a.currentTime=0;a.volume=vol;a.play().catch(()=>{})}catch(e){}}
+
 
 const W=30,H=20,map=MAP_SRC.map(r=>(r+'.'.repeat(W)).slice(0,W).split(''));
 const DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
@@ -376,7 +382,7 @@ function say(who,lines,cb){mode='dialog';held.length=0;Object.assign(dlg,{lines,
 function dlgAdvance(){
  const L=dlg.lines[dlg.i];
  if(dlg.shown<L.length){dlg.shown=L.length;$('txt').textContent=L;return}
- dlg.i++;dlg.shown=0;
+ dlg.i++;dlg.shown=0;toca('clique',.25);
  if(dlg.i>=dlg.lines.length){$('dlg').hidden=true;mode='play';const cb=dlg.cb;dlg.cb=null;cb&&cb()}
 }
 
@@ -435,7 +441,7 @@ function paintSel(){$('qo').querySelectorAll('button').forEach((b,i)=>b.classLis
 function moveSel(k){if(Q.answered)return;const m={left:-1,right:1,up:-2,down:2}[k];Q.sel=(Q.sel+m+4)%4;paintSel()}
 function choose(i){
  if(Q.answered||mode!=='quiz')return;Q.answered=true;S.tent++;
- const ok=i===Q.cur.ans;if(ok){Q.got++;S.cert++}save();
+ const ok=i===Q.cur.ans;if(ok){Q.got++;S.cert++}save();toca(ok?'acerto':'erro',ok?.5:.35);
  const bs=$('qo').querySelectorAll('button');bs.forEach((b,j)=>{b.classList.remove('sel');if(j===Q.cur.ans)b.classList.add('ok');else if(j===i)b.classList.add('no')});
  $('qp').textContent=`Acertos ${Q.got}/${Q.need}`;
  const fb=$('fb');fb.hidden=false;
@@ -443,7 +449,7 @@ function choose(i){
  fb.querySelector('.cont').onclick=quizNext;
  $('quiz').scrollTop=$('quiz').scrollHeight;
 }
-function quizNext(){if(!Q.answered)return;if(Q.got>=Q.need){$('quiz').hidden=true;mode='play';grow();const d=Q.done;Q.done=null;d&&d()}else nextQ()}
+function quizNext(){if(!Q.answered)return;if(Q.got>=Q.need){toca('premio');$('quiz').hidden=true;mode='play';grow();const d=Q.done;Q.done=null;d&&d()}else nextQ()}
 
 /* interação */
 function pressA(){
@@ -462,7 +468,7 @@ function pressA(){
  if(t==='S')return say('Placa',['Vila Matema.','A leste: Ponte do Saber. Só atravessa quem resolve os desafios da Coruja Ábaco.']);
  if(t==='D')return say('',['A porta da sua casa. Melhor explorar a vila primeiro!']);
  if(t==='C'){if(S.chest)return say('',['O baú está vazio. A insígnia já é sua!']);
-  S.chest=true;save();updHud();return say('',['Você abriu o baú…','Ganhou a Insígnia da Aritmética ★',`Placar: ${S.cert} acertos em ${S.tent} tentativas.`,'Fim deste protótipo. Fale com a Coruja Ábaco se quiser treinar mais!'])}
+  S.chest=true;save();updHud();toca('premio');return say('',['Você abriu o baú…','Ganhou a Insígnia da Aritmética ★',`Placar: ${S.cert} acertos em ${S.tent} tentativas.`,'Fim deste protótipo. Fale com a Coruja Ábaco se quiser treinar mais!'])}
 }
 function pressB(){if(mode==='dialog'){const L=dlg.lines[dlg.i];if(dlg.shown<L.length)dlgAdvance()}}
 
@@ -582,7 +588,9 @@ function sair(){
  FICHA=null;ME=null;lastSaved='';try{localStorage.removeItem(LS)}catch(e){}
  $('dlg').hidden=true;$('quiz').hidden=true;$('hud').hidden=true;$('create').hidden=false;mode='create';grow();tela('s-amb');
 }
-$('reset').onclick=sair;$('sair2').onclick=sair;
+$('reset').onclick=sair;
+const somBtn=()=>{$('som').setAttribute('aria-pressed',String(somOn));$('som').textContent=somOn?'Som ligado':'Som desligado'};somBtn();
+$('som').onclick=()=>{somOn=!somOn;try{localStorage.setItem('vilaMatema.som',somOn?'1':'0')}catch(e){}somBtn();toca('clique');$('som').blur()};$('sair2').onclick=sair;
 $('s-av').addEventListener('submit',e=>{
  e.preventDefault();
  save();connect();
