@@ -298,7 +298,7 @@ let mode='create';
 const P={x:4,y:5,tx:4,ty:5,t:0,moving:false,dir:'down',steps:0};
 const npcs=[
  {id:'owl',x:18,y:10,kind:'owl'},
- {id:'bia',x:7,y:8,kind:'kid',dir:'down',pal:99}];
+ {id:'bia',x:7,y:8,kind:'kid',dir:'down',pal:{p:1,c:6,cc:1,b:0,r:2,rc:1,k:5,s:1,h:0,o:0}}];
 const owl=npcs[0];
 const placeOwl=()=>{if(S.owl){owl.x=18;owl.y=9}else{owl.x=18;owl.y=10}};
 const pal=()=>S.look;
