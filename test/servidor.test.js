@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import WebSocket from 'ws';
 import { criaServidor, limpaNome, andavel, apelido, criaFicha, leFicha } from '../server.js';
 import { criaArmazem } from '../dados/armazem.js';
+import { limpaLook, PRONTOS, LOOK_N } from '../public/mundo.js';
 
 let server, base, wsUrl;
 before(async () => {
@@ -58,15 +59,26 @@ test('turmas e lista de alunos (sem códigos)', async () => {
   assert.equal((await get('/api/turmas/inventada/alunos')).status, 404);
 });
 
+test('avatar em camadas: limites e avatar antigo', () => {
+  assert.deepEqual(limpaLook({ a: 7 }), PRONTOS[7]);
+  assert.deepEqual(limpaLook(null), PRONTOS[0]);
+  const l = limpaLook({ p: 1, c: 99, cc: -1, h: 2.5, o: '1', x: 3 });
+  assert.equal(l.p, 1);
+  assert.deepEqual(Object.keys(l), Object.keys(LOOK_N));
+  for (const [k, n] of Object.entries(LOOK_N)) assert.ok(l[k] >= 0 && l[k] < n, k);
+  for (const pr of PRONTOS) assert.deepEqual(limpaLook(pr), pr);
+});
+
 test('entrada com código e progresso salvo', async () => {
   const lista = (await get('/api/professor/turmas/f6-azul', prof)).data;
   assert.equal((await post('/api/entrar', { aluno: lista[0].id, codigo: 'errado' })).status, 401);
   const e = await entra('f6-azul');
   assert.equal(e.perfil, null);
-  const perfil = { look: { a: 7 }, owl: true, chest: false, intro: true, cert: 3, tent: 5, x: 9, y: 10, d: 'right', extra: 'ignorado' };
+  const look = { p: 3, c: 8, cc: 6, b: 1, r: 7, rc: 5, k: 7, s: 2, h: 14, o: 2 };
+  const perfil = { look, owl: true, chest: false, intro: true, cert: 3, tent: 5, x: 9, y: 10, d: 'right', extra: 'ignorado' };
   assert.equal((await post('/api/perfil', { ficha: e.ficha, perfil })).status, 200);
   const eu = await post('/api/eu', { ficha: e.ficha });
-  assert.deepEqual(eu.data.perfil, { look: { a: 7 }, owl: true, chest: false, intro: true, cert: 3, tent: 5, x: 9, y: 10, d: 'right' });
+  assert.deepEqual(eu.data.perfil, { look, owl: true, chest: false, intro: true, cert: 3, tent: 5, x: 9, y: 10, d: 'right' });
   assert.equal((await post('/api/perfil', { ficha: 'falsa', perfil })).status, 401);
   // posição dentro de parede volta para o início
   await post('/api/perfil', { ficha: e.ficha, perfil: { ...perfil, x: 0, y: 0 } });

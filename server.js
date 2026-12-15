@@ -7,13 +7,12 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { WebSocketServer } from 'ws';
-import { MAP_SRC, W, H, SOLID } from './public/mundo.js';
+import { MAP_SRC, W, H, SOLID, limpaLook } from './public/mundo.js';
 import { TURMAS, turmaValida } from './dados/turmas.js';
 import { criaArmazem } from './dados/armazem.js';
 
 const MAX_POR_TURMA = Number(process.env.MAX_POR_TURMA) || 40;
 const N_FRASES = 6;
-const N_AVATARES = 10; // personagens do Tiny Dungeon que o aluno pode escolher
 const PUBLIC = fileURLToPath(new URL('./public/', import.meta.url));
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
 
@@ -28,11 +27,10 @@ const DIRS = ['up', 'down', 'left', 'right'];
 // Só o que o jogo usa, dentro dos limites.
 export function limpaPerfil(p) {
   p = p && typeof p === 'object' ? p : {};
-  const look = p.look && typeof p.look === 'object' ? p.look : {};
   let x = int(p.x, 0, W - 1, 4), y = int(p.y, 0, H - 1, 5);
   if (!andavel(x, y)) { x = 4; y = 5; }
   return {
-    look: { a: int(look.a, 0, N_AVATARES - 1, 0) },
+    look: limpaLook(p.look),
     owl: p.owl === true, chest: p.chest === true, intro: p.intro === true,
     cert: int(p.cert, 0, 1e6, 0), tent: int(p.tent, 0, 1e6, 0),
     x, y, d: DIRS.includes(p.d) ? p.d : 'down',

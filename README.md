@@ -59,7 +59,7 @@ No plano gratuito do Render o servidor "dorme" depois de 15 minutos sem uso e le
 
 ## Arte
 
-Tiles e personagens dos pacotes [Tiny Town](https://kenney.nl/assets/tiny-town), [Tiny Dungeon](https://kenney.nl/assets/tiny-dungeon) e [Tiny Battle](https://kenney.nl/assets/tiny-battle) (só a água), de Kenney, com licença CC0 (domínio público). As folhas ficam em `public/img/`. A Coruja Ábaco e a ponte ainda são desenhadas por código.
+Tiles e personagens dos pacotes [Tiny Town](https://kenney.nl/assets/tiny-town), [Tiny Dungeon](https://kenney.nl/assets/tiny-dungeon) [Tiny Battle](https://kenney.nl/assets/tiny-battle) (só a água) e [Roguelike Characters](https://kenney.nl/assets/roguelike-characters) (avatar em camadas: pele, cabelo, barba, roupa, calça, sapato e chapéu; as armas e escudos do pacote não são usados), de Kenney, com licença CC0 (domínio público). As folhas ficam em `public/img/`. A Coruja Ábaco, a ponte e os óculos do avatar são desenhados por código, e as cores extras de cabelo (azul, rosa, roxo, verde) são o cabelo branco tingido.
 
 ## Estrutura
 

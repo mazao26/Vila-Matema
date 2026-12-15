@@ -2,6 +2,7 @@ Arte dos pacotes Kenney (www.kenney.nl), licença Creative Commons Zero (CC0):
 - tiny-town.png: Tiny Town 1.1
 - tiny-dungeon.png: Tiny Dungeon
 - tiny-battle.png: Tiny Battle (só a água)
+- roguelike-chars.png: Roguelike Characters 2.0 (avatar em camadas)
 
 	
 
@@ -15,7 +16,8 @@ Arte dos pacotes Kenney (www.kenney.nl), licença Creative Commons Zero (CC0):
 	License: (Creative Commons Zero, CC0)
 	http://creativecommons.org/publicdomain/zero/1.0/
 
-	This content is free to use in personal, educational and commercial projects.
+	This content is free to use in personal, educational and commercial projects.
+
 	Support us by crediting Kenney or www.kenney.nl (this is not mandatory)
 
 			------------------------------
