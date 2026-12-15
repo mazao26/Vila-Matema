@@ -7,7 +7,7 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { WebSocketServer } from 'ws';
-import { MAPAS, SOLID, PORTAIS, limpaLook, limpaFl, mesmoNivel, podeEntrar } from './public/mundo.js';
+import { MAPAS, SOLID, PORTAIS, limpaLook, limpaFl, mesmoNivel, podeEntrar, mapaInicial } from './public/mundo.js';
 import { TURMAS, turmaValida } from './dados/turmas.js';
 import { criaArmazem } from './dados/armazem.js';
 
@@ -28,10 +28,11 @@ const int = (v, a, b, d) => (Number.isInteger(v) && v >= a && v <= b ? v : d);
 const DIRS = ['up', 'down', 'left', 'right'];
 
 // Só o que o jogo usa, dentro dos limites.
-// Com a turma, quem não pode estar no mapa salvo volta para a vila.
+// Com a turma, quem não pode estar no mapa salvo volta para a vila,
+// e quem ainda não tem mapa começa no mapa inicial da turma.
 export function limpaPerfil(p, turma) {
   p = p && typeof p === 'object' ? p : {};
-  let m = Object.hasOwn(MAPAS, p.m) ? p.m : 'vila';
+  let m = Object.hasOwn(MAPAS, p.m) ? p.m : turma !== undefined ? mapaInicial(turma) : 'vila';
   if (turma !== undefined && !podeEntrar(m, turma)) { m = 'vila'; p = { ...p, x: undefined, y: undefined }; }
   const M = MAPAS[m];
   let x = int(p.x, 0, M.w - 1, M.start.x), y = int(p.y, 0, M.h - 1, M.start.y);

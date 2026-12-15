@@ -1,9 +1,9 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import WebSocket from 'ws';
-import { criaServidor, limpaNome, andavel, apelido, criaFicha, leFicha } from '../server.js';
+import { criaServidor, limpaNome, andavel, apelido, criaFicha, leFicha, limpaPerfil } from '../server.js';
 import { criaArmazem } from '../dados/armazem.js';
-import { limpaLook, LOOK_N, mesmoNivel, altura } from '../public/mundo.js';
+import { limpaLook, LOOK_N, mesmoNivel, altura, mapaInicial, MAPAS } from '../public/mundo.js';
 
 let server, base, wsUrl;
 before(async () => {
@@ -193,4 +193,14 @@ test('relevo: só se sobe ou desce o platô pela escada', () => {
   assert.equal(mesmoNivel('vila', 9, 5, 9, 4), true);    // chega na escada
   assert.equal(mesmoNivel('vila', 9, 4, 9, 3), true);    // sobe
   assert.equal(mesmoNivel('floresta', 20, 25, 20, 24), true);
+});
+
+test('personagem novo: professores começam na sala dos professores', () => {
+  assert.equal(mapaInicial('professores'), 'sala');
+  assert.equal(mapaInicial('f6-azul'), 'vila');
+  const p = limpaPerfil({}, 'professores');
+  assert.deepEqual([p.m, p.x, p.y], ['sala', MAPAS.sala.start.x, MAPAS.sala.start.y]);
+  assert.equal(limpaPerfil({}, 'f6-amarela').m, 'vila');
+  // Quem já tem mapa salvo continua onde estava.
+  assert.equal(limpaPerfil({ m: 'vila', x: 14, y: 10 }, 'professores').m, 'vila');
 });
