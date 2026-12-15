@@ -1,63 +1,70 @@
-// Mapa da Vila Matema, usado pelo jogo e pelo servidor.
 // Mapas do jogo, usados pelo jogo e pelo servidor.
 // Vila Matema: . grama , flores = caminho T árvore ~ água B ponte R telhado H parede D porta # cerca S placa C baú G portão P passagem.
-// Floresta: A árvore de raízes quadradas (2x2, A no canto de cima à esquerda, a no resto), o montinho de terra, c canteiro, p pedra da trilha, Q tábua de pedra.
+// Relevo: k paredão (a encosta de um platô, vista de frente), E escada. "alto" lista os retângulos [x0,y0,x1,y1] de chão elevado:
+// só se sobe ou desce pela escada, então às vezes é preciso dar a volta.
+// Floresta: A árvore de raízes quadradas (2x2, A no canto de cima à esquerda, a no resto), o montinho de terra, c canteiro, p pedra da trilha, Q tábua de pedra,
+// m cogumelos, f samambaia, r pedra, L tronco caído.
 export const MAPAS={
- vila:{w:30,h:20,start:{x:14,y:10},src:[
+ vila:{w:30,h:20,start:{x:14,y:10},alto:[[0,0,10,3],[19,0,29,5]],src:[
 'TTTTTTTTTTTTTTTTTTTTTTGTTTTTTT',
-'T....................GPG.....T',
-'T.TT...TT..........====...TT.T',
-'T.T................=.........T',
-'T....=..........,,.=...#####.T',
-'T....=S............=...,,,,,.T',
-'T....=...T..RRRRRR.=...,,,,,.T',
-'T..,,=...T..RRRRRR.=...##,##.T',
-'T....=......HHDHHHS=.....=...T',
-'T....=.....================..T',
-'T....==============..........T',
-'T.######......=.....,,..TT...T',
-'T.......,,....=..............T',
-'T..TT.........=..T..~~~~~~~~~T',
-'T.............=.....~~~~~~~~~T',
-'T.....,,.TT...=.....~~~~....~T',
-'T.............======BBBB..C.~T',
-'T.TT.......,,.......~~~~....~T',
-'T...................~~~~~~~~~T',
+'T.T.,..,............TGPGT.,..T',
+'T............TT.......=..,...T',
+'T..=======............======.T',
+'TkkkkkkkkEk...,.....,......=.T',
+'T....,S..=...........,.....=.T',
+'T........=..RRRRRR.kkkkkkkkEkT',
+'T..TT....=..RRRRRR.........=.T',
+'T........=..HHDHHHS.,......=.T',
+'T...========================.T',
+'T...========================.T',
+'T......=......==.....,....T..T',
+'T.#####=##....==...T.........T',
+'T.#,,,,,,#....==....~~~~~~~~~T',
+'T.#,,,,,,#....==....~~~~~~~~~T',
+'T.#,,,,,,#....==....~~~~....~T',
+'T.########....======BBBB..C.~T',
+'T..T..........,.....~~~~....~T',
+'T.....TT............~~~~~~~~~T',
 'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT']},
- floresta:{w:40,h:28,start:{x:20,y:25},src:[
+ floresta:{w:40,h:28,start:{x:20,y:25},alto:[[9,0,25,6],[23,13,39,19],[0,18,13,22]],src:[
 'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
-'T.............................Aa.......T',
+'T.........m...........f.......Aa.......T',
 'T.......T..........T...T......aa...Aa..T',
-'T..Aa.......pppp..........TTT....,.aa..T',
-'T..aa.....,.pppp.Q........TTT..........T',
-'T...........pppp=========STTT..~~~.....T',
-'T......Aa...pppp..........TTT.~~~~~..T.T',
-'T......aa..S..=.....,.Aa..TTT.~~~~~....T',
-'T.T...........=..,....aa......~~~~~..T.T',
-'T....,........=........................T',
+'T..Aa....f..pppp..........TTT....,.aa..T',
+'T..aa.....,.pppp.Q...m....TTT..r.......T',
+'T......m....pppp=========STTT..~~~.....T',
+'T......Aa...pppp......=...TTT.~~~~~..T.T',
+'T......aakkkkkkkkkkkkkEkkkTTT.~~~~~....T',
+'T.T..f.......S=========..f....~~~~~..T.T',
+'T....,........=..r.......m.............T',
 'TTTTTTTTTT....=....TTTTTTTTTTTTTTTTTTTTT',
 'TTTTTTTTTTTTT.=.TTTTTTTTTTTTTTTTTTTTTTTT',
 'TTTTTTTTTTTTT.=.TTTTTTTTTTTTTTTTTTTTTTTT',
-'T.......,.....=..........T.............T',
-'T..Aa.........=..T......,...Aa...Aa....T',
-'T..aa.....Aa..=.............aa...aa....T',
-'T.........aa..=................,.......T',
-'T.............=======................T.T',
-'T........,..........=....ccc...........T',
-'T.T.........,.......=====ccc..T........T',
-'T.....Aa............=....ccc.......Aa..T',
-'T.....aa...o......,.=..............aa..T',
-'T...............o...=..,....,..........T',
-'T...................=.........o........T',
-'T...Aa.......,......=...T.,............T',
-'T...aa...T..........=............Aa....T',
-'T....................G...........aa....T',
+'T.......,.....=..........T..m..........T',
+'T..Aa....f....=..T.......f..Aa...Aa....T',
+'T..aa.....Aa..=..........cccaa...aa....T',
+'T.........aa..=...m......ccc===========T',
+'T.............=======....ccc..m.f.....=T',
+'T........,..........=..r..............=T',
+'T.T.........,.......=..........T......=T',
+'T.....Aa............=..kkkkkkkkkkkkkkkET',
+'T.....aa...o......,.=.................=T',
+'T.......m.......o...===================T',
+'TkEkkkkkkkkkkkL.....=.........o........T',
+'T.=..........,......=...T.,..f.........T',
+'T.===================............Aa....T',
+'T..................G.G...........aa....T',
 'TTTTTTTTTTTTTTTTTTTGPGTTTTTTTTTTTTTTTTTT']}
 };
 export const MAP_SRC=MAPAS.vila.src;
 export const W=30,H=20;
 // O montinho (o) só bloqueia no jogo, até ser cavado; o servidor deixa passar.
-export const SOLID='T~RHD#SCGAacQ';
+export const SOLID='T~RHD#SCGAacQkrL';
+// Altura do chão em (x,y): 1 dentro de um platô, 0 fora.
+export function altura(m,x,y){const M=MAPAS[m];return M&&M.alto&&M.alto.some(([a,b,c,d])=>x>=a&&x<=c&&y>=b&&y<=d)?1:0}
+// Um passo de (ax,ay) para (bx,by) troca de altura só pela escada.
+export function mesmoNivel(m,ax,ay,bx,by){const M=MAPAS[m];if(!M)return false;const t=(x,y)=>(M.src[y]||'')[x];
+ return t(ax,ay)==='E'||t(bx,by)==='E'||altura(m,ax,ay)===altura(m,bx,by)}
 export const START=MAPAS.vila.start;
 // Passagens entre mapas: pisar em (x,y) do mapa "de" leva para (px,py) do mapa "para".
 export const PORTAIS=[

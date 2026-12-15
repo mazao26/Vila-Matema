@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import WebSocket from 'ws';
 import { criaServidor, limpaNome, andavel, apelido, criaFicha, leFicha } from '../server.js';
 import { criaArmazem } from '../dados/armazem.js';
-import { limpaLook, LOOK_N } from '../public/mundo.js';
+import { limpaLook, LOOK_N, mesmoNivel, altura } from '../public/mundo.js';
 
 let server, base, wsUrl;
 before(async () => {
@@ -150,4 +150,15 @@ test('passagem entre a vila e a floresta', async () => {
   a.envia({ t: 'move', m: 'vila', x: 22, y: 2, d: 'down' });
   assert.deepEqual(await a.proxima('pos'), { t: 'pos', m: 'floresta', x: 20, y: 24 });
   a.ws.close(); b.ws.close();
+});
+
+test('relevo: só se sobe ou desce o platô pela escada', () => {
+  // morro da coruja, a oeste da vila: chão alto até a fileira 3, paredão na 4, escada em (9,4)
+  assert.equal(altura('vila', 5, 2), 1);
+  assert.equal(altura('vila', 5, 5), 0);
+  assert.equal(andavel(5, 4, 'vila'), false);      // paredão
+  assert.equal(mesmoNivel('vila', 11, 3, 10, 3), false); // pular do lado
+  assert.equal(mesmoNivel('vila', 9, 5, 9, 4), true);    // chega na escada
+  assert.equal(mesmoNivel('vila', 9, 4, 9, 3), true);    // sobe
+  assert.equal(mesmoNivel('floresta', 20, 25, 20, 24), true);
 });
