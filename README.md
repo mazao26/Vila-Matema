@@ -57,6 +57,10 @@ Testes do servidor: `npm test`.
 
 No plano gratuito do Render o servidor "dorme" depois de 15 minutos sem uso e leva cerca de um minuto para acordar. Abra o link alguns minutos antes da aula.
 
+## Arte
+
+Tiles e personagens dos pacotes [Tiny Town](https://kenney.nl/assets/tiny-town), [Tiny Dungeon](https://kenney.nl/assets/tiny-dungeon) e [Tiny Battle](https://kenney.nl/assets/tiny-battle) (só a água), de Kenney, com licença CC0 (domínio público). As folhas ficam em `public/img/`. A Coruja Ábaco e a ponte ainda são desenhadas por código.
+
 ## Estrutura
 
 - `server.js`: serve o jogo e cuida das salas por WebSocket (`/ws`).

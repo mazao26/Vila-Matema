@@ -64,6 +64,11 @@ body{margin:0;background:#1f5f2e;color:#1d1a24;font:16px/1.5 Nunito,system-ui,sa
 .opts small{color:#b9b4d8;font-size:13px}
 #nm-x{font:600 16px 'Pixelify Sans';width:100%;max-width:260px;padding:7px 9px;border-radius:5px;border:2px solid var(--line);background:var(--paper);color:var(--line)}
 .sw{display:flex;flex-wrap:wrap;gap:8px}
+.avs{display:grid;grid-template-columns:repeat(5,52px);gap:8px}
+.avs button{width:52px;height:52px;padding:0;border:3px solid var(--line);border-radius:8px;cursor:pointer;background-color:#5fb04a;background-image:url(img/tiny-dungeon.png);background-size:576px 528px;image-rendering:pixelated}
+.avs button[aria-pressed=true]{outline:3px solid #fff;outline-offset:1px;background-color:#ffd23f}
+.credito{grid-column:1/-1;margin:0;color:#8e89b8;font-size:13px}
+.credito a{color:inherit}
 .sw button{width:32px;height:32px;border-radius:50%;border:3px solid var(--line);cursor:pointer;padding:0}
 .sw button[aria-pressed=true]{outline:3px solid #fff;outline-offset:1px}
 .go{grid-column:1/-1;justify-self:start;font:700 18px 'Pixelify Sans';background:var(--acc);color:#fff;border:3px solid var(--line);border-radius:8px;padding:8px 20px;cursor:pointer;box-shadow:0 4px 0 var(--line);min-height:48px}
@@ -150,12 +155,11 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
    <h2 id="ct">Monte seu avatar</h2>
    <div class="prev"><canvas id="pv" width="16" height="16"></canvas></div>
    <div class="opts">
-    <label>Pele</label><div class="sw" id="sk"></div>
-    <label>Cabelo</label><div class="sw" id="hr"></div>
-    <label>Camiseta</label><div class="sw" id="sh"></div>
+    <label>Escolha seu personagem</label><div class="avs" id="avs"></div>
    </div>
    <button class="go" type="submit" id="go">Começar aventura</button>
    <p class="keys">No computador: <kbd>setas</kbd> ou <kbd>WASD</kbd> para andar, <kbd>Espaço</kbd> ou <kbd>Enter</kbd> para conversar, <kbd>1</kbd>–<kbd>4</kbd> para responder. No celular, use os botões na tela. <button type="button" class="link" id="sair2">Não é você? Sair</button></p>
+   <p class="credito">Arte: pacotes Tiny Town, Tiny Dungeon e Tiny Battle de <a href="https://kenney.nl" target="_blank" rel="noopener">Kenney</a> (CC0).</p>
   </form>
  </div>
 </div>
@@ -164,20 +168,25 @@ import {MAP_SRC,SOLID} from './mundo.js';
 {
 const $=id=>document.getElementById(id);
 const cv=$('cv'),g=cv.getContext('2d');
-const SKIN=['#f7d2b0','#e0a878','#b9774a','#7a4a2c'],HAIR=['#2a1d17','#6b3e21','#e0b04a','#c2452d','#3b5bd6'],SHIRT=['#e94b3c','#2f9be0','#f2b632','#8a4fd1','#2fb48a'];
+/* arte: Kenney Tiny Town, Tiny Dungeon e Tiny Battle (CC0), folhas 16x16 sem espaçamento */
+const SHEET={};
+for(const [k,src,cols] of [['town','img/tiny-town.png',12],['dun','img/tiny-dungeon.png',12],['bat','img/tiny-battle.png',18]]){const im=new Image();im.src=src;SHEET[k]={im,cols}}
+function spr(c,k,i,x,y,flip){const s=SHEET[k];if(!s.im.complete||!s.im.naturalWidth)return false;const sx=(i%s.cols)*16,sy=Math.floor(i/s.cols)*16;
+ if(flip){c.save();c.translate(x+16,y);c.scale(-1,1);c.drawImage(s.im,sx,sy,16,16,0,0,16,16);c.restore()}else c.drawImage(s.im,sx,sy,16,16,x,y,16,16);return true}
+const AV=[85,86,87,88,97,98,99,100,112,84]; // personagens do Tiny Dungeon
 const OUT='#1a1420';
 
 const W=30,H=20,map=MAP_SRC.map(r=>(r+'.'.repeat(W)).slice(0,W).split(''));
 const DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 
 /* estado */
-const NOVO={name:'',skin:0,hair:0,shirt:1,owl:false,chest:false,cert:0,tent:0,intro:false};
+const NOVO={name:'',av:0,owl:false,chest:false,cert:0,tent:0,intro:false};
 let S={...NOVO};
 /* entrada e progresso salvos no servidor */
 const LS='vilaMatema.ficha';
 let FICHA=null,ME=null,saveT=0,lastSaved='';
 try{FICHA=localStorage.getItem(LS)}catch(e){}
-const perfil=()=>({look:{s:S.skin,h:S.hair,c:S.shirt},owl:S.owl,chest:S.chest,intro:S.intro,cert:S.cert,tent:S.tent,x:P.tx,y:P.ty,d:P.dir});
+const perfil=()=>({look:{a:S.av},owl:S.owl,chest:S.chest,intro:S.intro,cert:S.cert,tent:S.tent,x:P.tx,y:P.ty,d:P.dir});
 function saveNow(beacon){
  if(!FICHA)return;const body=JSON.stringify({ficha:FICHA,perfil:perfil()});
  if(body===lastSaved)return;lastSaved=body;
@@ -189,15 +198,20 @@ let mode='create';
 const P={x:4,y:5,tx:4,ty:5,t:0,moving:false,dir:'down',steps:0};
 const npcs=[
  {id:'owl',x:18,y:10,kind:'owl'},
- {id:'bia',x:7,y:8,kind:'kid',dir:'down',pal:{skin:SKIN[1],hair:HAIR[3],shirt:SHIRT[2]}}];
+ {id:'bia',x:7,y:8,kind:'kid',dir:'down',pal:99}];
 const owl=npcs[0];
 const placeOwl=()=>{if(S.owl){owl.x=18;owl.y=9}else{owl.x=18;owl.y=10}};
-const pal=()=>({skin:SKIN[S.skin],hair:HAIR[S.hair],shirt:SHIRT[S.shirt]});
+const pal=()=>AV[S.av]||AV[0];
 
 /* desenho */
 const hash=(x,y,i)=>((Math.imul(x,73856093)^Math.imul(y,19349663)^Math.imul(i+1,83492791))>>>0)%997/997;
 function rect(c,ox,oy){return (x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(ox+x,oy+y,w,h)}}
 function drawChar(c,ox,oy,dir,step,p){
+ c.fillStyle='rgba(0,0,0,.22)';c.fillRect(ox+3,oy+14,10,2);
+ if(spr(c,'dun',p,ox,oy-(step?1:0),dir==='left'))return;
+ return drawCharOld(c,ox,oy,dir,step,{skin:'#e0a878',hair:'#2a1d17',shirt:'#2f9be0'});
+}
+function drawCharOld(c,ox,oy,dir,step,p){
  const R=rect(c,ox,oy),pants='#2b2b45';
  R(4,14,8,2,'rgba(0,0,0,.22)');
  const side=dir==='left'||dir==='right';
@@ -230,7 +244,31 @@ function drawOwl(c,ox,oy,t){
  Q(5,14,2,1,'#f2a33a');Q(9,14,2,1,'#f2a33a');
 }
 function grass(R,tx,ty){R(0,0,16,16,'#5fb04a');for(let i=0;i<4;i++){const a=hash(tx,ty,i),b=hash(tx,ty,i+9);R(Math.floor(a*14),Math.floor(b*13),1,2,'#4a9a3c')}}
+const isP=(x,y)=>{const t=map[y]&&map[y][x];return t==='='||t==='B'||t==='C'};
 function drawTile(t,sx,sy,tx,ty,time){
+ if(SHEET.town.im.naturalWidth&&SHEET.dun.im.naturalWidth&&SHEET.bat.im.naturalWidth)return drawTileK(t,sx,sy,tx,ty,time);
+ return drawTileOld(t,sx,sy,tx,ty,time);
+}
+function drawTileK(t,x,y,tx,ty,time){
+ const T=(i,f)=>spr(g,'town',i,x,y,f),grass=()=>T(hash(tx,ty,7)<.18?1:0);
+ const left=(map[ty]&&map[ty][tx-1])===t,right=(map[ty]&&map[ty][tx+1])===t,up=map[ty-1]&&map[ty-1][tx]===t;
+ switch(t){
+ case '.':grass();break;
+ case ',':T(2);break;
+ case 'T':grass();T(hash(tx,ty,3)<.75?16:28);break;
+ case '~':{const w=(map[ty]&&map[ty][tx-1])==='~'||(map[ty]&&map[ty][tx-1])==='B';spr(g,'bat',w?39:36,x,y);break}
+ case 'B':{spr(g,'bat',37,x,y);const R=rect(g,x,y);R(0,1,16,14,'#3a2618');R(0,2,16,12,'#b07a45');for(let i=3;i<16;i+=4)R(i,2,1,12,'#7a4f2c');R(0,1,16,1,'#3a2618');R(0,14,16,1,'#3a2618');break}
+ case '=':T(25);break;
+ case 'C':T(25);spr(g,'dun',S.chest?91:89,x,y);break;
+ case 'S':grass();T(83);break;
+ case '#':grass();T(left&&right?81:left?82:right?80:81);break;
+ case 'R':T(up?(left?(right?65:66):64):(left?(right?53:54):52));break;
+ case 'H':T(!left?84:!right?75:73);break;
+ case 'D':T(85);break;
+ default:grass();
+ }
+}
+function drawTileOld(t,sx,sy,tx,ty,time){
  const R=rect(g,sx,sy);
  switch(t){
  case '.':grass(R,tx,ty);break;
@@ -411,9 +449,13 @@ function swatches(id,cols,key,label){
  bs.forEach((b,i)=>b.onclick=()=>{S[key]=i;sync()});sync();
 }
 const syncSw=[];
-function swatchesAll(){$('sk').innerHTML='';swatches('sk',SKIN,'skin','Pele');swatches('hr',HAIR,'hair','Cabelo');swatches('sh',SHIRT,'shirt','Camiseta')}
+function swatchesAll(){
+ const el=$('avs');el.innerHTML='';
+ AV.forEach((id,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Personagem '+(i+1));b.style.backgroundPosition=`-${(id%12)*48}px -${Math.floor(id/12)*48}px`;b.onclick=()=>{S.av=i;sync()};el.append(b)});
+ const sync=()=>[...el.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(S.av===i)));syncSw.push(sync);sync();
+}
 const order=['down','left','up','right'];
-function preview(t){if(mode==='create'){pg.clearRect(0,0,16,16);drawChar(pg,0,0,order[Math.floor(t/900)%4],[0,1,0,2][Math.floor(t/220)%4],pal())}requestAnimationFrame(preview)}
+function preview(t){if(mode==='create'){pg.clearRect(0,0,16,16);drawChar(pg,0,0,Math.floor(t/1200)%2?'left':'right',[0,1,0,1][Math.floor(t/220)%4],pal())}requestAnimationFrame(preview)}
 requestAnimationFrame(preview);
 function updHud(){$('hn').textContent=S.name;$('hb').textContent='★ '+(S.chest?1:0);send({t:'badge',b:S.chest?1:0})}
 const TELAS=['s-amb','s-lista','s-cod','s-av'];
@@ -447,7 +489,7 @@ $('s-cod').addEventListener('submit',async e=>{
 function entrou(d,volta){
  ME=d.aluno;S={...NOVO,name:ME.nome};
  const p=d.perfil;
- if(p){Object.assign(S,{skin:p.look.s,hair:p.look.h,shirt:p.look.c,owl:p.owl,chest:p.chest,intro:p.intro,cert:p.cert,tent:p.tent});Object.assign(P,{x:p.x,y:p.y,tx:p.x,ty:p.y,t:0,moving:false,dir:p.d})}
+ if(p){Object.assign(S,{av:p.look.a,owl:p.owl,chest:p.chest,intro:p.intro,cert:p.cert,tent:p.tent});Object.assign(P,{x:p.x,y:p.y,tx:p.x,ty:p.y,t:0,moving:false,dir:p.d})}
  else Object.assign(P,{x:4,y:5,tx:4,ty:5,t:0,moving:false,dir:'down'});
  syncSw.forEach(f=>f());placeOwl();
  $('ct').textContent=p?`Que bom te ver de novo, ${ME.nome}!`:`Boas-vindas, ${ME.nome}! Monte seu avatar.`;
@@ -492,7 +534,7 @@ function upsert(p){
  const x=int(p.x,0,W-1,o?o.x:4),y=int(p.y,0,H-1,o?o.y:5);
  if(!o){o={px:x*16,py:y*16,tag:document.createElement('div'),bub:document.createElement('div'),say:null,sayAt:0,b:0};o.tag.className='tag';o.bub.className='say';o.bub.hidden=true;$('tags').append(o.tag,o.bub);others.set(p.id,o)}
  o.x=x;o.y=y;if(DIRS[p.d])o.d=p.d;else if(!o.d)o.d='down';
- if(p.look)o.pal={skin:SKIN[int(p.look.s,0,3,0)],hair:HAIR[int(p.look.h,0,4,0)],shirt:SHIRT[int(p.look.c,0,4,0)]};
+ if(p.look)o.pal=AV[int(p.look.a,0,AV.length-1,0)];else if(o.pal===undefined)o.pal=AV[0];
  if(typeof p.name==='string')o.name=p.name.slice(0,16);
  if(p.b!==undefined)o.b=p.b===1?1:0;
  o.tag.textContent=(o.name||'Aluno')+(o.b?' ★':'');
@@ -517,7 +559,7 @@ function connect(){
  if(ws){ws.onclose=null;ws.close()}
  clearOthers();online=false;updOnline();
  ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
- ws.onopen=()=>send({t:'hello',ficha:FICHA,look:{s:S.skin,h:S.hair,c:S.shirt},x:P.tx,y:P.ty,d:P.dir,b:S.chest?1:0});
+ ws.onopen=()=>send({t:'hello',ficha:FICHA,look:{a:S.av},x:P.tx,y:P.ty,d:P.dir,b:S.chest?1:0});
  ws.onmessage=onMsg;
  ws.onclose=()=>{online=false;clearOthers();updOnline();if(mode!=='create'){const w=Math.min(15000,1000*2**retry++);setTimeout(()=>{if(mode!=='create')connect()},w)}};
 }
