@@ -81,6 +81,10 @@ body.grande .chat button{font-size:16px}
 .opts small{color:#b9b4d8;font-size:13px}
 #nm-x{font:600 16px var(--fl);width:100%;max-width:260px;padding:7px 9px;border-radius:5px;border:2px solid var(--line);background:var(--paper);color:var(--line)}
 .sw{display:flex;flex-wrap:wrap;gap:8px}
+.avs{display:grid;grid-template-columns:repeat(5,40px);gap:6px}
+.avs button{width:40px;height:40px;padding:2px;border:3px solid var(--line);border-radius:8px;cursor:pointer;background:#5fb04a}
+.avs button[aria-pressed=true]{outline:3px solid #fff;outline-offset:1px;background:#ffd23f}
+.avs canvas{width:100%;height:100%;image-rendering:pixelated;display:block}
 .ed{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;align-items:center}
 .edl{font-weight:800}
 .ed .sw{gap:6px}
@@ -190,12 +194,12 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
    </div>
    <button class="go" type="submit" id="go">Começar aventura</button>
    <p class="keys">No computador: <kbd>setas</kbd> ou <kbd>WASD</kbd> para andar, <kbd>Espaço</kbd> ou <kbd>Enter</kbd> para conversar, <kbd>1</kbd>–<kbd>4</kbd> para responder. No celular, use os botões na tela. <button type="button" class="link" id="sair2">Não é você? Sair</button></p>
-   <p class="credito">Arte: pacotes Tiny Town, Tiny Dungeon, Tiny Battle, Roguelike Characters e Desert Shooter (sons) de <a href="https://kenney.nl" target="_blank" rel="noopener">Kenney</a> (CC0).</p>
+   <p class="credito">Arte: pacotes Tiny Town, Tiny Dungeon, Tiny Battle e Desert Shooter (sons) de <a href="https://kenney.nl" target="_blank" rel="noopener">Kenney</a> (CC0).</p>
   </form>
  </div>
 </div>
 <script type="module">
-import {MAP_SRC,SOLID,LOOK_N,PRONTOS,limpaLook} from './mundo.js';
+import {MAP_SRC,SOLID,LOOK_N,limpaLook} from './mundo.js';
 {
 const $=id=>document.getElementById(id);
 const cv=$('cv'),g=cv.getContext('2d');
@@ -204,51 +208,71 @@ const SHEET={};
 for(const [k,src,cols] of [['town','img/tiny-town.png',12],['dun','img/tiny-dungeon.png',12],['bat','img/tiny-battle.png',18]]){const im=new Image();im.src=src;SHEET[k]={im,cols}}
 function spr(c,k,i,x,y,flip){const s=SHEET[k];if(!s.im.complete||!s.im.naturalWidth)return false;const sx=(i%s.cols)*16,sy=Math.floor(i/s.cols)*16;
  if(flip){c.save();c.translate(x+16,y);c.scale(-1,1);c.drawImage(s.im,sx,sy,16,16,0,0,16,16);c.restore()}else c.drawImage(s.im,sx,sy,16,16,x,y,16,16);return true}
-/* avatar em camadas: Kenney Roguelike Characters (CC0), 16x16 com 1px de espaço entre os quadros */
-const RC=new Image();RC.src='img/roguelike-chars.png';
-const PELE=['#e5c49d','#c8a480','#9f7c4d','#6f5535'];
-const CAB_COR=['#a17d52','#c0751c','#e2d4a8','#5c5c5c','#e8e8e8','#4f86e8','#ef79b4','#9a6be0','#5fbf5a'];
-const CAB_COR_N=['castanho','ruivo','loiro','preto','branco','azul','rosa','roxo','verde'];
-const CAB_BLOCO=[[19,0],[23,0],[19,4],[23,4],[19,8]];
-const CAB=[null,[0,0],[0,1],[1,0],[1,1],[2,1],[3,1],[1,2],[2,2]];
-const CAB_N=['Careca','Curto','Curtinho','Comprido','Trança','Trança do outro lado','Duas tranças','Coque','Volumoso'];
-const BARBA=[null,[1,3],[3,3],[3,0]],BARBA_N=['Sem barba','Bigode','Barba curta','Barba cheia'];
-const ROUPA=[[0,0],[1,0],[2,0],[3,0],[1,1],[2,1],[2,2],[3,2]];
-const ROUPA_COR=['#c66527','#37aaa5','#c7b6dc','#7bad2c','#9c9178','#4f4f4f'],ROUPA_COR_N=['laranja','azul','lilás','verde','bege','preta'];
-const CALCA=['#4f4f4f','#a17d52','#e9e9e9','#fff4c9','#c66527','#2e8d89','#c7b6dc','#7bad2c'],CALCA_L=[0,1,2,3,5,6,7,8];
-const SAPATO=['#404040','#725839','#959595','#b8af85','#a35422','#1f6360','#a084c4','#648c32'];
-const CORES4=['laranja','azul','lilás','verde'];
-const CHAPEU=[null,...[2,3,4,5].map(r=>[28,r]),...[2,3,4,5].map(r=>[30,r]),...[28,29,30,31].map(c=>[c,8]),[28,6],[28,0]];
-const CHAPEU_N=['Sem chapéu',...CORES4.map(c=>'Tiara '+c),...CORES4.map(c=>'Coroa '+c),...CORES4.map(c=>'Chapéu de mago '+c),'Capacete de chifres','Elmo'];
+/* avatar: personagens do Tiny Dungeon com as cores trocadas e acessórios desenhados no mesmo estilo */
+const AV=[85,86,87,88,97,98,99,100,112,84];
+const AV_N=['Aventureiro','Ferreiro','Viking','Explorador','Cavaleiro','Guarda','Aventureira','Sábia','Arqueiro','Mago'];
+const CAPACETE=new Set([87,97]); // capacete não muda de cor
+const COMPRIDO=new Set([99,100]); // cabelo ou capuz que desce pelos lados
+// rampas: [clara, média, escura]
+const PELE=[null,[0xe0a477,0xc07a4c],[0xb5774a,0x8f5634],[0x7d4f2e,0x5e3920]];
+const PELE_V=['#f7c282','#e0a477','#b5774a','#7d4f2e'];
+const CAB=[null,[0xff9a4a,0xe05a28,0x9a3418],[0xffe28a,0xf0c050,0xb98a2e],[0x6b5a70,0x4a3d52,0x2e2436],[0xffffff,0xc0cbdc,0x8b9bb4],[0x8fc8ff,0x4f86e8,0x2c4fa0],[0xffb0d8,0xef79b4,0xb04a84],[0xd4a8ff,0x9a6be0,0x6040a0],[0xa8f088,0x5fbf5a,0x2e7a3a]];
+const CAB_V=['#bd6c4a','#e05a28','#f0c050','#4a3d52','#e8ecf4','#4f86e8','#ef79b4','#9a6be0','#5fbf5a'];
+const CAB_N=['original','ruivo','loiro','preto','branco','azul','rosa','roxo','verde'];
+const ROUPA=[null,[0xff706d,0xe84537,0x9a2a2a],[0x8fc8ff,0x4f86e8,0x2c4fa0],[0x8fe07a,0x3fae4a,0x25703a],[0xffe08a,0xf0b830,0xb07a20],[0xd176d0,0x9b4ca3,0x62307a],[0xffb070,0xe8782a,0xa04a18],[0x6b6478,0x4a4458,0x2e2a3a],[0xffffff,0xdfe4ee,0xaab7cc]];
+const ROUPA_V=['#8b9bb4','#e84537','#4f86e8','#3fae4a','#f0b830','#9b4ca3','#e8782a','#4a4458','#f4f6fa'];
+const ROUPA_N=['original','vermelha','azul','verde','amarela','roxa','laranja','preta','branca'];
+// cores da folha: pele (clara, sombra), cabelo (clara, média, escura), roupa (clara, média, escura)
+const SK={0xf7c282:0,0xe19a65:1},HR={0xeaa56c:0,0xbd6c4a:1,0x763b36:2};
+const CL={0xc0cbdc:0,0xaab7cc:0,0xd176d0:0,0x69ffd4:0,0xff706d:0,0xffffff:0,0x8b9bb4:1,0x9b4ca3:1,0x43e1b3:1,0xe84537:1,0x52607c:2,0x25956a:2};
+/* chapéus: '#' contorno, a cor principal, b cor escura, y dourado, r vermelho, w branco */
+const CHAPEU_N=['Sem chapéu','Boné vermelho','Boné azul','Coroa','Laço','Gorro verde','Flor'];
+const CHAPEU=[null,
+ {c:{a:'#e84537',b:'#9a2a2a'},px:['....######......','...#aaaaaa#.....','..#aaaaaaaa#....','..#aaaaaaaaa#...','..#bbbbbbbbbbb#.','..############..']},
+ {c:{a:'#4f86e8',b:'#2c4fa0'},px:['....######......','...#aaaaaa#.....','..#aaaaaaaa#....','..#aaaaaaaaa#...','..#bbbbbbbbbbb#.','..############..']},
+ {c:{y:'#f0c050',b:'#b98a2e',r:'#e84537'}, px:['...#...##...#...','..#y#.#yy#.#y#..','..#yy#yyyy#yy#..','..#yyyyyyyyyy#..','..#bbrbbbbrbb#..','..############..']},
+ {c:{a:'#ef79b4',b:'#b04a84'},px:['.........##.##..','........#aa#aa#.','........#abaab#.','........#aa#aa#.','.........##.##..']},
+ {c:{a:'#3fae4a',b:'#25703a',w:'#ffffff'},px:['......#ww#......','....##aaaa##....','...#aaaaaaaa#...','..#aaaaaaaaaa#..','..#bbbbbbbbbb#..','..############..']},
+ {c:{w:'#ffffff',y:'#f0c050'},px:['..........###...','.........#www#..','.........#wyw#..','.........#www#..','..........###...']}];
 const OCULOS_N=['Sem óculos','Óculos','Óculos escuros'];
-const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
-const avCache=new Map();
-function camada(c,col,row,mul){
- if(!mul)return c.drawImage(RC,col*17,row*17,16,16,0,0,16,16);
- const t=document.createElement('canvas');t.width=t.height=16;const tc=t.getContext('2d');
- tc.drawImage(RC,col*17,row*17,16,16,0,0,16,16);const d=tc.getImageData(0,0,16,16),a=d.data;
- for(let i=0;i<a.length;i+=4){a[i]=Math.min(255,a[i]*mul[0]);a[i+1]=Math.min(255,a[i+1]*mul[1]);a[i+2]=Math.min(255,a[i+2]*mul[2])}
- tc.putImageData(d,0,0);c.drawImage(t,0,0);
+const avCache=new Map();let DUN=null;
+const hx=n=>[n>>16&255,n>>8&255,n&255];
+// Troca as cores de um personagem. Cabelo: tons de marrom na cabeça; roupa: cinzas, roxos e verdes.
+function pinta(a,l){
+ const s=SHEET.dun.im;if(!s.complete||!s.naturalWidth)return null;
+ if(!DUN){try{const c=document.createElement('canvas');c.width=s.naturalWidth;c.height=s.naturalHeight;const g2=c.getContext('2d');g2.drawImage(s,0,0);DUN=g2.getImageData(0,0,c.width,c.height)}catch(e){return null}}
+ const cv=document.createElement('canvas');cv.width=cv.height=16;const c=cv.getContext('2d'),d=c.createImageData(16,16),o=d.data;
+ const sx=(a%12)*16,sy=Math.floor(a/12)*16,W2=DUN.width;
+ const pele=PELE[l.p],cab=CAB[l.cc],roupa=ROUPA[l.rc],olhos=[];
+ for(let y=0;y<16;y++)for(let x=0;x<16;x++){
+  const i=((sy+y)*W2+sx+x)*4,j=(y*16+x)*4,v=DUN.data;
+  let col=v[i]<<16|v[i+1]<<8|v[i+2],t;
+  o[j+3]=v[i+3];
+  if(col===0x262b44)olhos.push([x,y]);
+  const cabeca=y<10||(COMPRIDO.has(a)&&y<13&&(x<=5||x>=10));
+  if(pele&&(t=SK[col])!==undefined)col=pele[t];
+  else if(cab&&cabeca&&(t=HR[col])!==undefined&&a!==100&&!(a===87&&y<6))col=cab[t];
+  else if(roupa&&(t=CL[col])!==undefined&&!(CAPACETE.has(a)&&y<10)&&!(a===84&&y>=7&&y<=11&&x>=5&&x<=10))col=roupa[t];
+  else if(cab&&a===84&&(t=CL[col])!==undefined&&t!==2&&y>=7&&y<=11&&x>=5&&x<=10)col=cab[t];
+  [o[j],o[j+1],o[j+2]]=hx(col);
+ }
+ c.putImageData(d,0,0);
+ if(l.o&&olhos.length){
+  const ey=Math.min(...olhos.map(e=>e[1])),xs=[...new Set(olhos.filter(e=>e[1]===ey).map(e=>e[0]))].sort((p,q)=>p-q);
+  if(xs.length>=2){const L=xs[0],R=xs[xs.length-1];c.fillStyle='#3f2631';
+   if(l.o===1){c.fillRect(L-1,ey-1,R-L+3,1);c.fillRect(L-1,ey,1,1);c.fillRect(L+1,ey,R-L-1,1);c.fillRect(R+1,ey,1,1)}
+   else{c.fillRect(L-1,ey-1,R-L+3,1);c.fillRect(L-1,ey,3,1);c.fillRect(R-1,ey,3,1);c.fillRect(L+2,ey,R-L-3,1);c.fillStyle='#8fb3d9';c.fillRect(L-1,ey,1,1);c.fillRect(R-1,ey,1,1)}}
+ }
+ const h=CHAPEU[l.h];
+ if(h)h.px.forEach((r,y)=>[...r].forEach((ch,x)=>{if(ch==='.')return;c.fillStyle=ch==='#'?'#3f2631':h.c[ch];c.fillRect(x,y,1,1)}));
+ return cv;
 }
-// Monta o avatar uma vez (16x16) e guarda; devolve null enquanto a imagem não carregou.
 function avatar(l){
  const k=Object.keys(LOOK_N).map(n=>l[n]).join('.');
  let cv=avCache.get(k);if(cv)return cv;
- if(!RC.complete||!RC.naturalWidth)return null;
- cv=document.createElement('canvas');cv.width=cv.height=16;const c=cv.getContext('2d');
- camada(c,1,Math.min(l.p,2),l.p===3?[.7,.69,.68]:null);
- camada(c,3,CALCA_L[l.k]);camada(c,4,CALCA_L[l.s]);
- const [rx,ry]=ROUPA[l.r];camada(c,6+(l.rc%3)*4+rx,(l.rc<3?0:5)+ry);
- const bl=CAB_BLOCO[Math.min(l.cc,4)],tint=l.cc>4?rgb(CAB_COR[l.cc]).map(v=>v/225):null;
- if(BARBA[l.b])camada(c,bl[0]+BARBA[l.b][0],bl[1]+BARBA[l.b][1],tint);
- c.fillStyle='#2a2333';
- if(l.o===1){c.fillRect(5,4,6,1);c.fillRect(5,5,1,1);c.fillRect(7,5,2,1);c.fillRect(10,5,1,1);c.fillRect(5,6,6,1);c.fillRect(4,5,1,1);c.fillRect(11,5,1,1)}
- if(l.o===2){c.fillRect(4,4,8,1);c.fillRect(5,5,2,1);c.fillRect(9,5,2,1);c.fillStyle='#8fb3d9';c.fillRect(5,4,1,1);c.fillRect(9,4,1,1)}
- if(CAB[l.c])camada(c,bl[0]+CAB[l.c][0],bl[1]+CAB[l.c][1],tint);
- if(CHAPEU[l.h])camada(c,CHAPEU[l.h][0],CHAPEU[l.h][1]);
- avCache.set(k,cv);return cv;
+ cv=pinta(AV[l.a],l);if(cv)avCache.set(k,cv);return cv;
 }
-const sorteia=()=>{const l={};for(const [k,n] of Object.entries(LOOK_N))l[k]=Math.floor(Math.random()*n);l.b=Math.random()<.85?0:l.b;l.h=Math.random()<.6?0:l.h;l.o=Math.random()<.7?0:l.o;return l};
+const sorteia=()=>({a:Math.floor(Math.random()*AV.length),p:Math.floor(Math.random()*4),cc:0,rc:0,h:0,o:0});
 const OUT='#1a1420';
 /* sons: Kenney Desert Shooter Pack (CC0) */
 /* preferências do jogador, guardadas neste navegador */
@@ -280,7 +304,7 @@ const W=30,H=20,map=MAP_SRC.map(r=>(r+'.'.repeat(W)).slice(0,W).split(''));
 const DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 
 /* estado */
-const NOVO={name:'',look:PRONTOS[0],owl:false,chest:false,cert:0,tent:0,intro:false};
+const NOVO={name:'',look:limpaLook(null),owl:false,chest:false,cert:0,tent:0,intro:false};
 let S={...NOVO};
 /* entrada e progresso salvos no servidor */
 const LS='vilaMatema.ficha';
@@ -554,19 +578,20 @@ function swatches(id,cols,key,label){
 const syncSw=[];
 // Editor do avatar: setas para os modelos, bolinhas para as cores.
 const ED=[
- ['p','Pele',PELE,PELE.map((_,i)=>'Pele '+(i+1))],
- ['c','Cabelo',null,CAB_N],
- ['cc','Cor do cabelo',CAB_COR,CAB_COR_N],
- ['b','Barba',null,BARBA_N],
- ['o','Óculos',null,OCULOS_N],
+ ['p','Pele',PELE_V,PELE_V.map((_,i)=>i?'Pele '+(i+1):'Pele original')],
+ ['cc','Cor do cabelo',CAB_V,CAB_N],
+ ['rc','Cor da roupa',ROUPA_V,ROUPA_N],
  ['h','Chapéu',null,CHAPEU_N],
- ['r','Roupa',null,ROUPA.map((_,i)=>`Modelo ${i+1} de ${ROUPA.length}`)],
- ['rc','Cor da roupa',ROUPA_COR,ROUPA_COR_N],
- ['k','Calça',CALCA,CALCA.map((_,i)=>'Calça '+(i+1))],
- ['s','Sapato',SAPATO,SAPATO.map((_,i)=>'Sapato '+(i+1))]];
+ ['o','Óculos',null,OCULOS_N]];
 function swatchesAll(){
  const el=$('ed');el.innerHTML='';
  const muda=(k,v)=>{S.look={...S.look,[k]:v};syncSw.forEach(f=>f())};
+ {const lb=document.createElement('span');lb.className='edl';lb.textContent='Personagem';
+  const box=document.createElement('div');box.className='avs';
+  AV.forEach((_,i)=>{const b=document.createElement('button');b.type='button';b.title=AV_N[i];b.setAttribute('aria-label','Personagem: '+AV_N[i]);const c=document.createElement('canvas');c.width=c.height=16;b.append(c);b.onclick=()=>muda('a',i);box.append(b)});
+  const desenha=()=>[...box.children].forEach((b,i)=>{b.setAttribute('aria-pressed',String(S.look.a===i));const c=b.firstChild,cx=c.getContext('2d'),av=avatar({...S.look,a:i});cx.clearRect(0,0,16,16);if(av)cx.drawImage(av,0,0)});
+  syncSw.push(desenha);SHEET.dun.im.addEventListener('load',desenha);
+  el.append(lb,box);}
  for(const [k,nome,cores,rot] of ED){
   const lb=document.createElement('span');lb.className='edl';lb.textContent=nome;
   const box=document.createElement('div');
@@ -680,7 +705,7 @@ function upsert(p){
  const x=int(p.x,0,W-1,o?o.x:4),y=int(p.y,0,H-1,o?o.y:5);
  if(!o){o={px:x*16,py:y*16,tag:document.createElement('div'),bub:document.createElement('div'),say:null,sayAt:0,b:0};o.tag.className='tag';o.bub.className='say';o.bub.hidden=true;$('tags').append(o.tag,o.bub);others.set(p.id,o)}
  o.x=x;o.y=y;if(DIRS[p.d])o.d=p.d;else if(!o.d)o.d='down';
- if(p.look)o.pal=limpaLook(p.look);else if(o.pal===undefined)o.pal=PRONTOS[0];
+ if(p.look)o.pal=limpaLook(p.look);else if(o.pal===undefined)o.pal=limpaLook(null);
  if(typeof p.name==='string')o.name=p.name.slice(0,16);
  if(p.b!==undefined)o.b=p.b===1?1:0;
  o.tag.textContent=(o.name||'Aluno')+(o.b?' ★':'');
