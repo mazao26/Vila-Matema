@@ -4,134 +4,102 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Vila Matema</title>
-<meta name="claude:search" content="Protótipo de RPG educativo 2D com visão de cima, jogável no navegador. O jogador cria um personagem, entra com o código da turma para ver os colegas ao vivo, explora uma pequena vila em pixel art e conversa com uma coruja guardiã que propõe desafios de matemática do 6º ano para liberar a ponte. Visual de console portátil retrô com direcional e botões na tela.">
+<meta name="claude:search" content="Protótipo de RPG educativo 2D com visão de cima, jogável no navegador. O jogador cria um personagem, entra com o código da turma para ver os colegas ao vivo, explora uma pequena vila em pixel art e conversa com uma coruja guardiã que propõe desafios de matemática do 6º ano para liberar a ponte. O mapa ocupa a tela toda, com controles de toque no celular.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f6f5f2,#15131c);--ink:light-dark(#1d1a24,#eeeaf5);--mut:light-dark(#5d5868,#aaa4b8);--shell:#2747c9;--shell2:#1b308f;--bez:#1b1d2b;--acc:#ff5c47;--paper:#fffdf5;--line:#1d1a24}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{--acc:#ff5c47;--paper:#fffdf5;--line:#1d1a24;--ink2:#25224a;--blue:#2747c9}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
-main{max-width:760px;margin:0 auto;padding:20px 16px 40px}
-header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin-bottom:16px}
-h1{font:700 clamp(32px,6vw,46px)/1.05 'Pixelify Sans',system-ui;margin:0}
-header p{margin:0;color:var(--mut)}
-.console{background:var(--shell);border-radius:26px 26px 64px 26px;padding:clamp(12px,3vw,24px);box-shadow:inset 0 -6px 0 var(--shell2),0 14px 30px rgba(20,30,90,.25)}
-.bezel{background:var(--bez);border-radius:12px 12px 44px 12px;padding:clamp(8px,2vw,16px) clamp(8px,2vw,16px) 10px}
-.brand{font:600 15px 'Pixelify Sans';color:#8e93b8;margin:8px 4px 0;display:flex;justify-content:space-between;align-items:center}
-.brand i{width:8px;height:8px;border-radius:50%;background:var(--acc);display:inline-block;margin-right:6px;box-shadow:0 0 8px var(--acc)}
-#screen{position:relative;aspect-ratio:3/2;background:#000;border-radius:4px;overflow:hidden}
-#cv{width:100%;height:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
-#screen.grow{overflow:visible;display:flex;flex-direction:column;justify-content:center}
-#screen.grow #cv{position:absolute;inset:0;object-fit:cover;border-radius:4px}
-#screen.cr{background:#25224a}
-#screen.grow #create,#screen.grow #quiz{position:relative;inset:auto}
-#screen.grow #quiz{margin:2%;overflow:visible}
-.ov{position:absolute;inset:0}
+html,body{height:100%}
+body{margin:0;background:#1f5f2e;color:#1d1a24;font:16px/1.5 Nunito,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
 [hidden]{display:none!important}
-#hud{position:absolute;top:6px;left:6px;right:6px;display:flex;justify-content:space-between;pointer-events:none;font:600 clamp(13px,2.2vw,16px) 'Pixelify Sans';color:#fff}
-#hud span{background:rgba(20,18,40,.72);padding:1px 8px;border-radius:4px}
-/* criação */
-#create{background:#25224a;color:#f4f1ff;overflow:auto;padding:clamp(10px,2.5vw,22px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 18px;align-content:center}
-#create h2{grid-column:1/-1;margin:0;font:700 clamp(18px,3.6vw,28px)/1.1 'Pixelify Sans'}
-.prev{display:grid;place-items:center;background:#5fb04a;border-radius:6px;padding:6px;align-self:start;box-shadow:inset 0 0 0 3px #1d1a24}
-#pv{width:clamp(72px,15vw,112px);aspect-ratio:1;image-rendering:pixelated}
-.opts{display:grid;gap:6px;font-size:14px}
-.opts label{font-weight:700}
-#nm{font:600 16px 'Pixelify Sans';width:100%;max-width:240px;padding:6px 8px;border-radius:4px;border:2px solid #1d1a24;background:var(--paper);color:#1d1a24}
-.sw{display:flex;flex-wrap:wrap;gap:6px}
-.sw button{width:30px;height:30px;border-radius:50%;border:3px solid #1d1a24;cursor:pointer;padding:0}
-.sw button[aria-pressed=true]{outline:3px solid #fff;outline-offset:1px}
-.go{grid-column:1/-1;justify-self:start;font:700 17px 'Pixelify Sans';background:var(--acc);color:#fff;border:3px solid #1d1a24;border-radius:6px;padding:8px 18px;cursor:pointer;box-shadow:0 4px 0 #1d1a24;min-height:44px}
-.go:active{transform:translateY(3px);box-shadow:0 1px 0 #1d1a24}
-/* diálogo e desafio */
-.box{background:var(--paper);color:#1d1a24;border:3px solid var(--line);border-radius:6px;box-shadow:inset 0 0 0 2px #d9d1b8;font:600 clamp(13px,2.5vw,19px)/1.35 'Pixelify Sans'}
-#dlg{position:absolute;left:3%;right:3%;bottom:4%;padding:.5em .8em 1.1em;min-height:30%}
-#who{display:block;color:#2747c9;font-weight:700}
+#screen{position:fixed;inset:0;overflow:hidden}
+#cv{position:absolute;left:0;top:0;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+#tags{position:absolute;inset:0;pointer-events:none}
+.tag,.say{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;font:600 14px 'Pixelify Sans';border-radius:4px}
+.tag{color:#fff;background:rgba(20,18,40,.7);padding:0 6px}
+.say{background:var(--paper);color:var(--line);border:2px solid var(--line);padding:1px 8px;z-index:1}
+/* barra de cima */
+#hud{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:8px;align-items:center;font:600 16px 'Pixelify Sans';color:#fff;pointer-events:none}
+#hud span{background:rgba(20,18,40,.72);padding:4px 10px;border-radius:6px}
+#hud #hb{margin-left:auto}
+#reset{pointer-events:auto;font:700 14px Nunito;background:rgba(20,18,40,.72);color:#fff;border:0;border-radius:6px;padding:0 12px;min-height:36px;cursor:pointer}
+/* frases rápidas */
+.chat{position:absolute;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px;max-width:calc(100% - 20px);overflow-x:auto;padding:6px;background:rgba(20,18,40,.55);border-radius:28px;scrollbar-width:none}
+.chat span{font:600 15px 'Pixelify Sans';color:#fff;align-self:center;padding:0 4px 0 8px;flex:none}
+.chat button{flex:none;font:700 14px Nunito;background:var(--paper);color:var(--line);border:0;border-radius:20px;padding:6px 14px;min-height:40px;cursor:pointer}
+.chat button:disabled{opacity:.5;cursor:default}
+/* caixas de diálogo e desafio */
+.box{background:var(--paper);color:var(--line);border:3px solid var(--line);border-radius:8px;box-shadow:inset 0 0 0 2px #d9d1b8,0 10px 30px rgba(0,0,0,.35);font:600 clamp(16px,2.2vw,20px)/1.4 'Pixelify Sans'}
+#dlg{position:absolute;left:50%;transform:translateX(-50%);bottom:84px;width:min(760px,calc(100% - 20px));padding:.7em 1em 1.3em;min-height:110px}
+#who{display:block;color:var(--blue);font-weight:700}
 #txt{margin:0}
-#dlg .nx{position:absolute;right:10px;bottom:4px;color:var(--acc);animation:b 1s steps(2) infinite}
+#dlg .nx{position:absolute;right:12px;bottom:6px;color:var(--acc);animation:b 1s steps(2) infinite}
 @keyframes b{50%{opacity:0}}
-#quiz{position:absolute;inset:3%;padding:.5em .8em;display:flex;flex-direction:column;gap:.4em;overflow:auto}
-.qh{display:flex;justify-content:space-between;gap:8px;color:#2747c9;font-weight:700}
-.qh b{color:var(--acc);letter-spacing:1px}
-#qt{margin:0}
-#qo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4em;margin-top:auto}
-#qo button{font:inherit;text-align:left;background:#eef0ff;color:#1d1a24;border:2px solid #1d1a24;border-radius:5px;padding:.35em .6em;cursor:pointer;min-height:40px}
+#quiz{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(680px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;padding:1em 1.2em;display:flex;flex-direction:column;gap:.6em}
+.qh{display:flex;justify-content:space-between;gap:8px;color:var(--blue);font-weight:700}
+.qh b{color:var(--acc)}
+#qt{margin:0;font-size:1.1em}
+#qo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5em}
+#qo button{font:inherit;text-align:left;background:#eef0ff;color:var(--line);border:2px solid var(--line);border-radius:6px;padding:.45em .7em;cursor:pointer;min-height:48px}
 #qo button.sel{background:#ffe08a}
 #qo button.ok{background:#8fe0a0}
 #qo button.no{background:#ffb3a6;text-decoration:line-through}
 #qo button small{color:#6a6680;margin-right:.4em}
-#fb{border-top:2px dashed #c9c1a6;padding-top:.3em}
+#fb{border-top:2px dashed #c9c1a6;padding-top:.4em}
 #fb strong{display:block}
 .fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.85em;line-height:1}
 .fr i{font-style:normal}.fr i:first-child{border-bottom:2px solid currentColor;padding:0 2px}
-.cont{font:inherit;margin-top:.3em;background:var(--acc);color:#fff;border:2px solid #1d1a24;border-radius:5px;padding:.2em .8em;cursor:pointer;min-height:36px}
-/* controles */
-.pad{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:clamp(14px,3vw,24px);padding:0 4px;user-select:none;-webkit-user-select:none;touch-action:none}
-.dp{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(3,48px)}
-.dp button,.ab button{border:0;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
-.dp button{background:var(--bez);color:#5c6080;font-size:18px}
-.dp [data-k=up]{grid-area:1/2;border-radius:8px 8px 0 0}.dp [data-k=down]{grid-area:3/2;border-radius:0 0 8px 8px}
-.dp [data-k=left]{grid-area:2/1;border-radius:8px 0 0 8px}.dp [data-k=right]{grid-area:2/3;border-radius:0 8px 8px 0}
-.dp .c{grid-area:2/2;background:var(--bez)}
-#reset{margin-left:auto;font:700 14px Nunito;background:transparent;color:var(--ink);border:2px solid currentColor;border-radius:20px;padding:6px 14px;min-height:44px;cursor:pointer}
-.ab{display:flex;gap:14px;transform:rotate(-18deg)}
-.ab button{width:58px;height:58px;border-radius:50%;background:var(--acc);color:#fff;font:700 20px 'Pixelify Sans';box-shadow:0 4px 0 #a8321f}
-.ab button:active,.dp button:active{transform:translateY(2px)}
-.ab [data-k=b]{margin-top:26px}
-button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
-.keys{margin:14px 2px 0;color:var(--mut);font-size:14px}
-.keys kbd{font:600 13px 'Pixelify Sans';background:var(--ink);color:var(--bg);border-radius:3px;padding:0 5px}
-#tags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.tag,.say{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;font:600 13px 'Pixelify Sans';border-radius:4px}
-.tag{color:#fff;background:rgba(20,18,40,.7);padding:0 5px}
-.say{background:#fffdf5;color:#1d1a24;border:2px solid #1d1a24;padding:1px 7px;z-index:1}
-.chat{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px}
-.chat span{font-weight:800;color:#c9d1ff;font-size:14px}
-.chat button{font:700 14px Nunito;background:var(--shell2);color:#fff;border:0;border-radius:20px;padding:6px 14px;min-height:44px;cursor:pointer}
-.chat button:disabled{opacity:.45;cursor:default}
-#tm{font:600 16px 'Pixelify Sans';width:100%;max-width:240px;padding:6px 8px;border-radius:4px;border:2px solid #1d1a24;background:var(--paper);color:#1d1a24}
+.cont{font:inherit;margin-top:.4em;background:var(--acc);color:#fff;border:2px solid var(--line);border-radius:6px;padding:.25em .9em;cursor:pointer;min-height:44px}
+/* criação de personagem */
+#create{position:absolute;inset:0;display:grid;place-items:center;padding:16px;overflow:auto;background:rgba(20,18,40,.55)}
+.card{background:var(--ink2);color:#f4f1ff;border:3px solid var(--line);border-radius:12px;box-shadow:0 20px 50px rgba(0,0,0,.45);padding:clamp(16px,3vw,28px);width:min(560px,100%);display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 20px}
+.card h1{grid-column:1/-1;margin:0;font:700 clamp(34px,6vw,48px)/1.05 'Pixelify Sans'}
+.card h2{grid-column:1/-1;margin:-6px 0 0;font:600 18px/1.2 'Pixelify Sans';color:#c9c4ef}
+.prev{display:grid;place-items:center;background:#5fb04a;border-radius:8px;padding:8px;align-self:start;box-shadow:inset 0 0 0 3px var(--line)}
+#pv{width:clamp(80px,18vw,120px);aspect-ratio:1;image-rendering:pixelated}
+.opts{display:grid;gap:6px;font-size:14px}
+.opts label{font-weight:800}
 .opts small{color:#b9b4d8;font-size:13px}
-@media(max-width:420px){.dp{grid-template-columns:repeat(3,42px);grid-template-rows:repeat(3,42px)}.ab button{width:50px;height:50px}}
+#nm,#tm{font:600 16px 'Pixelify Sans';width:100%;max-width:260px;padding:7px 9px;border-radius:5px;border:2px solid var(--line);background:var(--paper);color:var(--line)}
+.sw{display:flex;flex-wrap:wrap;gap:8px}
+.sw button{width:32px;height:32px;border-radius:50%;border:3px solid var(--line);cursor:pointer;padding:0}
+.sw button[aria-pressed=true]{outline:3px solid #fff;outline-offset:1px}
+.go{grid-column:1/-1;justify-self:start;font:700 18px 'Pixelify Sans';background:var(--acc);color:#fff;border:3px solid var(--line);border-radius:8px;padding:8px 20px;cursor:pointer;box-shadow:0 4px 0 var(--line);min-height:48px}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.keys{grid-column:1/-1;margin:0;color:#b9b4d8;font-size:14px}
+.keys kbd{font:600 13px 'Pixelify Sans';background:#f4f1ff;color:var(--ink2);border-radius:3px;padding:0 5px}
+@media(max-width:480px){.card{grid-template-columns:1fr}.prev{justify-self:start}}
+/* controles de toque: só aparecem em telas de toque */
+.pad{display:none}
+@media(hover:none) and (pointer:coarse){
+ .pad{display:flex;position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));justify-content:space-between;align-items:flex-end;padding:0 14px;pointer-events:none;user-select:none;-webkit-user-select:none}
+ .pad>*{pointer-events:auto;touch-action:none}
+ .chat{top:56px;bottom:auto}
+ #dlg{bottom:190px}
+}
+.dp{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,52px);opacity:.85}
+.dp button,.ab button{border:0;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+.dp button{background:rgba(20,18,40,.8);color:#c9cbe0;font-size:18px}
+.dp [data-k=up]{grid-area:1/2;border-radius:10px 10px 0 0}.dp [data-k=down]{grid-area:3/2;border-radius:0 0 10px 10px}
+.dp [data-k=left]{grid-area:2/1;border-radius:10px 0 0 10px}.dp [data-k=right]{grid-area:2/3;border-radius:0 10px 10px 0}
+.dp .c{grid-area:2/2;background:rgba(20,18,40,.8)}
+.ab{display:flex;gap:14px;align-items:flex-end;opacity:.9}
+.ab button{width:62px;height:62px;border-radius:50%;background:var(--acc);color:#fff;font:700 22px 'Pixelify Sans';box-shadow:0 4px 0 #a8321f}
+.ab [data-k=a]{margin-bottom:34px}
+.ab button:active,.dp button:active{transform:translateY(2px)}
+button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){#dlg .nx{animation:none}}
 </style>
 </head>
 <body>
-<main>
-<header><h1>Vila Matema</h1><p>Protótipo de RPG educativo · 6º ano</p><button id="reset" type="button">Novo personagem</button></header>
-<div class="console">
- <div class="bezel">
-  <div id="screen">
-   <canvas id="cv" width="240" height="160"></canvas>
-   <div id="tags"></div>
-   <div id="hud" hidden><span id="hn"></span><span id="hon">Sozinho</span><span id="hb">★ 0</span></div>
-   <div id="dlg" class="box" hidden><span id="who"></span><p id="txt"></p><span class="nx">▼</span></div>
-   <div id="quiz" class="box" hidden>
-    <div class="qh"><span id="qtema"></span><b id="qp"></b></div>
-    <p id="qt"></p>
-    <div id="qo"></div>
-    <div id="fb" hidden></div>
-   </div>
-   <form id="create" class="ov">
-    <h2 id="ct">Crie seu personagem</h2>
-    <div class="prev"><canvas id="pv" width="16" height="16"></canvas></div>
-    <div class="opts">
-     <label for="nm">Nome</label>
-     <input id="nm" maxlength="12" autocomplete="off" placeholder="Seu nome">
-     <label>Pele</label><div class="sw" id="sk"></div>
-     <label>Cabelo</label><div class="sw" id="hr"></div>
-     <label>Camiseta</label><div class="sw" id="sh"></div>
-     <label for="tm">Código da turma <small>(opcional)</small></label>
-     <input id="tm" maxlength="20" autocomplete="off" placeholder="ex.: 6a-manha">
-     <small>Quem usar o mesmo código se encontra na mesma vila.</small>
-    </div>
-    <button class="go" type="submit">Começar aventura</button>
-   </form>
-  </div>
-  <div class="brand"><span><i></i>Vila Matema</span><span>6º ano</span></div>
- </div>
- <div class="pad">
+<div id="screen">
+ <canvas id="cv" width="240" height="160"></canvas>
+ <div id="tags"></div>
+ <div id="hud" hidden><span id="hn"></span><span id="hon">Sozinho</span><span id="hb">★ 0</span><button id="reset" type="button">Novo personagem</button></div>
+ <div class="chat" id="chat" hidden><span>Falar:</span></div>
+ <div class="pad" id="pad" hidden>
   <div class="dp">
    <button data-k="up" aria-label="Cima">▲</button><button data-k="left" aria-label="Esquerda">◀</button>
    <span class="c"></span>
@@ -139,10 +107,33 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
   </div>
   <div class="ab"><button data-k="b" aria-label="Botão B">B</button><button data-k="a" aria-label="Botão A">A</button></div>
  </div>
- <div class="chat" id="chat"><span>Falar:</span></div>
+ <div id="dlg" class="box" hidden><span id="who"></span><p id="txt"></p><span class="nx">▼</span></div>
+ <div id="quiz" class="box" hidden>
+  <div class="qh"><span id="qtema"></span><b id="qp"></b></div>
+  <p id="qt"></p>
+  <div id="qo"></div>
+  <div id="fb" hidden></div>
+ </div>
+ <form id="create">
+  <div class="card">
+   <h1>Vila Matema</h1>
+   <h2 id="ct">Crie seu personagem</h2>
+   <div class="prev"><canvas id="pv" width="16" height="16"></canvas></div>
+   <div class="opts">
+    <label for="nm">Nome</label>
+    <input id="nm" maxlength="12" autocomplete="off" placeholder="Seu nome">
+    <label>Pele</label><div class="sw" id="sk"></div>
+    <label>Cabelo</label><div class="sw" id="hr"></div>
+    <label>Camiseta</label><div class="sw" id="sh"></div>
+    <label for="tm">Código da turma <small>(opcional)</small></label>
+    <input id="tm" maxlength="20" autocomplete="off" placeholder="ex.: 6a-manha">
+    <small>Quem usar o mesmo código se encontra na mesma vila.</small>
+   </div>
+   <button class="go" type="submit">Começar aventura</button>
+   <p class="keys">No computador: <kbd>setas</kbd> ou <kbd>WASD</kbd> para andar, <kbd>Espaço</kbd> ou <kbd>Enter</kbd> para conversar, <kbd>1</kbd>–<kbd>4</kbd> para responder. No celular, use os botões na tela.</p>
+  </div>
+ </form>
 </div>
-<p class="keys">Teclado: <kbd>setas</kbd> ou <kbd>WASD</kbd> para andar, <kbd>Espaço</kbd> ou <kbd>Enter</kbd> para conversar e confirmar, <kbd>1</kbd>–<kbd>4</kbd> para escolher respostas.</p>
-</main>
 <script type="module">
 import {MAP_SRC,SOLID} from './mundo.js';
 {
@@ -303,7 +294,7 @@ const GENS=[
    exp:`Some os algarismos: ${dg.join(' + ')} = ${dg.reduce((s,x)=>s+ +x,0)}, que é múltiplo de 3. Então <b>${ans}</b> é divisível por 3.`}}
 ];
 const Q={need:3,got:0,deck:[],cur:null,answered:false,sel:0,done:null};
-const grow=()=>{const c=$('screen').classList;c.toggle('grow',mode==='create'||mode==='quiz');c.toggle('cr',mode==='create')};
+const grow=()=>{const play=mode!=='create';$('pad').hidden=!play;$('chat').hidden=!play};
 function startQuiz(need,done){Object.assign(Q,{need,got:0,deck:shuffle(GENS.slice()),done});mode='quiz';held.length=0;$('quiz').hidden=false;grow();nextQ()}
 function nextQ(){
  if(!Q.deck.length)Q.deck=shuffle(GENS.slice());
@@ -359,9 +350,11 @@ function update(dt){
 }
 function render(time){
  const px=(P.x+(P.tx-P.x)*P.t)*16,py=(P.y+(P.ty-P.y)*P.t)*16;
- const cx=Math.round(Math.max(0,Math.min(W*16-240,px+8-120))),cy=Math.round(Math.max(0,Math.min(H*16-160,py+8-80)));
+ const VW=cv.width,VH=cv.height;
+ const cam=(p,v,m)=>v>=m?Math.round((m-v)/2):Math.round(Math.max(0,Math.min(m-v,p+8-v/2)));
+ const cx=cam(px,VW,W*16),cy=cam(py,VH,H*16);
  const x0=Math.floor(cx/16),y0=Math.floor(cy/16);
- for(let ty=y0;ty<=y0+10&&ty<H;ty++)for(let tx=x0;tx<=x0+15&&tx<W;tx++)drawTile(map[ty][tx],tx*16-cx,ty*16-cy,tx,ty,time);
+ for(let ty=y0;ty<=y0+Math.ceil(VH/16)+1;ty++)for(let tx=x0;tx<=x0+Math.ceil(VW/16)+1;tx++){const t=ty>=0&&ty<H&&tx>=0&&tx<W?map[ty][tx]:'T';drawTile(t,tx*16-cx,ty*16-cy,tx,ty,time)}
  const ents=npcs.map(n=>({y:n.y*16,f:()=>n.kind==='owl'?drawOwl(g,n.x*16-cx,n.y*16-cy,time):drawChar(g,n.x*16-cx,n.y*16-cy,n.dir,0,n.pal)}));
  const step=P.moving?(P.t<.5?(P.steps%2?1:2):0):0;
  for(const o of others.values())ents.push({y:o.py,f:()=>drawChar(g,Math.round(o.px-cx),Math.round(o.py-cy),o.d,o.mv?(Math.floor(time/110)%2?1:2):0,o.pal)});
@@ -459,7 +452,7 @@ let myBub=null;
 function placeTags(){
  const show=mode==='play'||mode==='dialog',now=performance.now();
  $('tags').hidden=!show;if(!show)return;
- const pos=(el,wx,wy)=>{el.style.left=((wx-CAM.x)/240*100)+'%';el.style.top=((wy-CAM.y)/160*100)+'%'};
+ const pos=(el,wx,wy)=>{el.style.left=((wx-CAM.x)*SC)+'px';el.style.top=((wy-CAM.y)*SC)+'px'};
  for(const o of others.values()){
   pos(o.tag,o.px+8,o.py-1);
   const on=o.say&&now-o.sayAt<5000;o.bub.hidden=!on;if(on){o.bub.textContent=o.say;pos(o.bub,o.px+8,o.py-9)}
@@ -467,6 +460,10 @@ function placeTags(){
  if(!myBub){myBub=document.createElement('div');myBub.className='say';$('tags').append(myBub)}
  const on=me.say&&now-me.sayAt<5000;myBub.hidden=!on;if(on){myBub.textContent=me.say;pos(myBub,CAM.px+8,CAM.py-2)}
 }
+/* tela cheia: escala inteira para os pixels ficarem nítidos; o mapa cobre a tela toda */
+let SC=3;
+function resize(){const w=innerWidth,h=innerHeight;SC=Math.max(2,Math.ceil(Math.max(w/(W*16),h/(H*16))));if(w<700&&SC<3)SC=3;cv.width=Math.ceil(w/SC);cv.height=Math.ceil(h/SC);cv.style.width=cv.width*SC+'px';cv.style.height=cv.height*SC+'px';g.imageSmoothingEnabled=false}
+addEventListener('resize',resize);resize();
 placeOwl();grow();
 requestAnimationFrame(loop);
 }
