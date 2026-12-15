@@ -1,6 +1,6 @@
 # Vila Matema
 
-RPG educativo 2D, visto de cima, para o 6º ano do ensino fundamental. O aluno cria um personagem, explora a vila, encontra os colegas da turma em tempo real e resolve desafios de matemática propostos pela Coruja Ábaco para atravessar a Ponte do Saber.
+RPG educativo 2D, visto de cima, para o 6º ano do ensino fundamental. O aluno cria um personagem e começa na sala da turma, no centro da vila. De lá, caminhos levam à Coruja Ábaco (desafios de matemática a qualquer hora, que dão a chave do baú da ilha), ao lago, à horta e ao portão da Floresta das Raízes Quadradas. Os colegas da turma aparecem em tempo real.
 
 ## Como os alunos entram
 
