@@ -54,22 +54,45 @@ export const MAPAS={
 'T.=..........,......=...T.,..f.........T',
 'T.===================............Aa....T',
 'T..................G.G...........aa....T',
-'TTTTTTTTTTTTTTTTTTTGPGTTTTTTTTTTTTTTTTTT']}
+'TTTTTTTTTTTTTTTTTTTGPGTTTTTTTTTTTTTTTTTT']},
+ // Sala dos professores por dentro (só para quem entra no ambiente "professores").
+ // w parede, j janela, U mural, n piso, l estante, O planta, V bebedouro, F mesa do café, Y computador, h cadeira, M mesa de reunião,
+ // q poltrona, Z mesinha de centro, X porta de saída. "tapetes" são retângulos de tapete no chão.
+ sala:{w:22,h:14,start:{x:10,y:12},turmas:['professores'],interior:true,tapetes:[[1,9,5,11],[8,5,13,8]],src:[
+'wwwwwwwwwwwwwwwwwwwwww',
+'wwwwwjjwwwwwUUUUwwwwjw',
+'wllllOnVnFFFnOnnYYYYnw',
+'wnnnnnnnnnnnnnnnnnnnnw',
+'wnnnnnnnnnnnnnnnnnnnnw',
+'wnnnnnnnnhnnhnnnnnnnnw',
+'wnnnnnnnMMMMMMnnnnnnnw',
+'wnnnnnnnMMMMMMnnnnnnnw',
+'wnnnnnnnnhnnhnnnnnnnnw',
+'wnqqqnnnnnnnnnnnnnnVnw',
+'wnZZZnnnnnnnnnnnnnnnnw',
+'wnnnnnnnnnnnnnnnnnnnnw',
+'wOnnnnnnnnnnnnnnnnnnOw',
+'wwwwwwwwwwXwwwwwwwwwww']}
 };
 export const MAP_SRC=MAPAS.vila.src;
 export const W=30,H=20;
 // O montinho (o) só bloqueia no jogo, até ser cavado; o servidor deixa passar.
-export const SOLID='T~RHD#SCGAacQkrL';
+export const SOLID='T~RHD#SCGAacQkrLwjUlOVFYhMqZ';
 // Altura do chão em (x,y): 1 dentro de um platô, 0 fora.
 export function altura(m,x,y){const M=MAPAS[m];return M&&M.alto&&M.alto.some(([a,b,c,d])=>x>=a&&x<=c&&y>=b&&y<=d)?1:0}
 // Um passo de (ax,ay) para (bx,by) troca de altura só pela escada.
 export function mesmoNivel(m,ax,ay,bx,by){const M=MAPAS[m];if(!M)return false;const t=(x,y)=>(M.src[y]||'')[x];
  return t(ax,ay)==='E'||t(bx,by)==='E'||altura(m,ax,ay)===altura(m,bx,by)}
 export const START=MAPAS.vila.start;
+// Quem pode estar no mapa m: mapas com "turmas" só abrem para essas turmas.
+export const podeEntrar=(m,turma)=>!!MAPAS[m]&&(!MAPAS[m].turmas||MAPAS[m].turmas.includes(turma));
 // Passagens entre mapas: pisar em (x,y) do mapa "de" leva para (px,py) do mapa "para".
+// Com porta:true, a passagem abre apertando A em frente à porta, de pé em (x,y).
 export const PORTAIS=[
  {de:'vila',x:22,y:1,para:'floresta',px:20,py:25,dir:'up'},
- {de:'floresta',x:20,y:27,para:'vila',px:22,py:2,dir:'down'}];
+ {de:'floresta',x:20,y:27,para:'vila',px:22,py:2,dir:'down'},
+ {de:'vila',x:14,y:9,para:'sala',px:10,py:12,dir:'up',porta:true},
+ {de:'sala',x:10,y:13,para:'vila',px:14,py:9,dir:'down'}];
 // Floresta das Raízes Quadradas, degrau 1. e: etapa da história (0 a 7), m: montinhos cavados (3 bits), h: Raízes do Herbário (bit n = Raiz n, de 1 a 20).
 export const FL_ETAPAS=7;
 export function limpaFl(f){

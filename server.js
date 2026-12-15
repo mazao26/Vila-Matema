@@ -7,7 +7,7 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { WebSocketServer } from 'ws';
-import { MAPAS, SOLID, PORTAIS, limpaLook, limpaFl, mesmoNivel } from './public/mundo.js';
+import { MAPAS, SOLID, PORTAIS, limpaLook, limpaFl, mesmoNivel, podeEntrar } from './public/mundo.js';
 import { TURMAS, turmaValida } from './dados/turmas.js';
 import { criaArmazem } from './dados/armazem.js';
 
@@ -28,9 +28,12 @@ const int = (v, a, b, d) => (Number.isInteger(v) && v >= a && v <= b ? v : d);
 const DIRS = ['up', 'down', 'left', 'right'];
 
 // Só o que o jogo usa, dentro dos limites.
-export function limpaPerfil(p) {
+// Com a turma, quem não pode estar no mapa salvo volta para a vila.
+export function limpaPerfil(p, turma) {
   p = p && typeof p === 'object' ? p : {};
-  const m = Object.hasOwn(MAPAS, p.m) ? p.m : 'vila', M = MAPAS[m];
+  let m = Object.hasOwn(MAPAS, p.m) ? p.m : 'vila';
+  if (turma !== undefined && !podeEntrar(m, turma)) { m = 'vila'; p = { ...p, x: undefined, y: undefined }; }
+  const M = MAPAS[m];
   let x = int(p.x, 0, M.w - 1, M.start.x), y = int(p.y, 0, M.h - 1, M.start.y);
   if (!andavel(x, y, m)) { x = M.start.x; y = M.start.y; }
   return {
@@ -113,19 +116,19 @@ export async function criaServidor({ armazem, senhaProfessor = process.env.ADMIN
       const b = await leCorpo(req);
       const a = await armazem.entrar(b.aluno, b.codigo);
       if (!a) return responde(res, 401, { erro: 'Código incorreto. Confira com seu professor.' });
-      return responde(res, 200, { ficha: criaFicha(a.id), aluno: { id: a.id, nome: a.nome, turma: a.turma }, perfil: a.perfil && Object.keys(a.perfil).length ? limpaPerfil(a.perfil) : null });
+      return responde(res, 200, { ficha: criaFicha(a.id), aluno: { id: a.id, nome: a.nome, turma: a.turma }, perfil: a.perfil && Object.keys(a.perfil).length ? limpaPerfil(a.perfil, a.turma) : null });
     }
     if (path === '/api/eu' && m === 'POST') {
       const b = await leCorpo(req);
       const id = leFicha(b.ficha), a = id && await armazem.aluno(id);
       if (!a) return responde(res, 401, { erro: 'Entre de novo.' });
-      return responde(res, 200, { aluno: { id: a.id, nome: a.nome, turma: a.turma }, perfil: a.perfil && Object.keys(a.perfil).length ? limpaPerfil(a.perfil) : null });
+      return responde(res, 200, { aluno: { id: a.id, nome: a.nome, turma: a.turma }, perfil: a.perfil && Object.keys(a.perfil).length ? limpaPerfil(a.perfil, a.turma) : null });
     }
     if (path === '/api/perfil' && m === 'POST') {
       const b = await leCorpo(req);
       const id = leFicha(b.ficha), a = id && await armazem.aluno(id);
       if (!a) return responde(res, 401, { erro: 'Entre de novo.' });
-      await armazem.salvarPerfil(id, limpaPerfil(b.perfil));
+      await armazem.salvarPerfil(id, limpaPerfil(b.perfil, a.turma));
       return responde(res, 200, { ok: true });
     }
     // Página do professor
@@ -190,7 +193,7 @@ export async function criaServidor({ armazem, senhaProfessor = process.env.ADMIN
         const sala = salas.get(a.turma);
         sala.get(a.id)?.ws.close(); // mesma pessoa em outra aba: fica a mais nova
         if (sala.size >= MAX_POR_TURMA && !sala.has(a.id)) { ws.send(JSON.stringify({ t: 'full' })); return ws.close(); }
-        const p = limpaPerfil({ ...a.perfil, look: m.look, m: m.m, x: m.x, y: m.y, d: m.d });
+        const p = limpaPerfil({ ...a.perfil, look: m.look, m: m.m, x: m.x, y: m.y, d: m.d }, a.turma);
         j = { id: a.id, ws, turma: a.turma, name: apelido(a.nome), look: p.look, m: p.m, x: p.x, y: p.y, d: p.d, b: m.b === 1 ? 1 : 0 };
         sala.set(j.id, j);
         ws.send(JSON.stringify({ t: 'welcome', id: j.id, turma: a.turma, players: [...sala.values()].filter(o => o !== j).map(publico) }));
@@ -206,7 +209,7 @@ export async function criaServidor({ armazem, senhaProfessor = process.env.ADMIN
         if (mapa !== j.m) {
           // Troca de mapa só pela passagem em que a pessoa está, chegando no lugar certo.
           const pt = PORTAIS.find(q => q.de === j.m && q.para === mapa && q.x === j.x && q.y === j.y);
-          if (!pt || x !== pt.px || y !== pt.py) return recusa();
+          if (!pt || x !== pt.px || y !== pt.py || !podeEntrar(mapa, j.turma)) return recusa();
           j.m = mapa;
         } else {
           const passo = Math.abs(x - j.x) + Math.abs(y - j.y);
