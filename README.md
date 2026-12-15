@@ -2,13 +2,39 @@
 
 RPG educativo 2D, visto de cima, para o 6º ano do ensino fundamental. O aluno cria um personagem, explora a vila, encontra os colegas da turma em tempo real e resolve desafios de matemática propostos pela Coruja Ábaco para atravessar a Ponte do Saber.
 
-## Como funciona o modo online
+## Como os alunos entram
 
-- Cada **código da turma** é uma sala. Quem digita o mesmo código (por exemplo `6a-manha`) entra na mesma vila e vê os colegas andando.
-- Sem código, o aluno entra na sala `geral`.
-- Os alunos conversam só por **frases prontas** ("Oi!", "Me ajuda?", "Consegui!"…). Não há chat livre.
-- O servidor confere cada passo (não deixa atravessar paredes nem se teletransportar), limita mensagens por segundo e aceita até 40 alunos por turma (`MAX_POR_TURMA`).
-- O progresso do aluno (insígnia, acertos) ainda fica salvo no navegador dele. Não há banco de dados nem login com senha nesta versão.
+1. Na primeira tela o aluno escolhe o ambiente: **F6 Amarela**, **F6 Azul**, **F6 Vermelha** ou **Sala dos professores** (para testes com professores).
+2. Aparece a lista de integrantes daquele ambiente. O aluno toca no próprio nome.
+3. Digita o seu **código de acesso** (uma palavra com dois números, como `tucano47`).
+4. Monta o avatar e começa a explorar. Na próxima vez, o mesmo aparelho já abre direto no avatar dele; o botão **Sair** volta para a escolha de turma.
+
+O progresso (avatar, desafios, insígnia, posição no mapa) fica salvo no servidor e volta em qualquer aparelho.
+
+Cada ambiente é uma sala: só quem é da mesma turma se vê no mapa. A conversa é só por frases prontas, sem chat livre. O servidor confere cada passo e aceita até 40 pessoas por sala (`MAX_POR_TURMA`).
+
+## Página do professor
+
+Em `/professor` (por exemplo `https://vila-matema.onrender.com/professor`), com a senha definida em `ADMIN_SENHA`:
+
+- escolha a turma, cole os nomes (um por linha) e clique em **Salvar lista**. Cada aluno novo ganha um código na hora;
+- veja os códigos, gere um código novo para quem esqueceu e **imprima cartões** com nome e código para entregar.
+
+Os nomes reais ficam só no banco de dados, nunca no GitHub. Enquanto ninguém for cadastrado, o jogo mostra alunos de exemplo.
+
+## Onde o progresso fica salvo
+
+- Com a variável `DATABASE_URL`, o servidor usa um banco **Postgres**. O plano gratuito do [Neon](https://neon.com) serve bem e não expira.
+- Sem ela, usa o arquivo `dados/local.json`. Serve para testar no computador, mas **no Render gratuito esse arquivo some** a cada reinício.
+
+Variáveis do servidor:
+
+| Variável | Para quê |
+| --- | --- |
+| `DATABASE_URL` | Endereço do Postgres (copiado do Neon) |
+| `ADMIN_SENHA` | Senha da página do professor |
+| `SEGREDO` | Assina as fichas de acesso (o Render gera sozinho) |
+| `MAX_POR_TURMA` | Limite de pessoas por sala (padrão 40) |
 
 ## Rodar no computador
 
@@ -19,21 +45,24 @@ npm install
 npm start
 ```
 
-Abra http://localhost:3000 em duas abas, use o mesmo código de turma e veja os dois personagens.
+Para usar a página do professor no computador: `ADMIN_SENHA=teste npm start`. Abra http://localhost:3000/professor para ver os códigos dos alunos de exemplo e http://localhost:3000 em duas abas para entrar com dois deles.
 
 Testes do servidor: `npm test`.
 
-## Publicar na internet (Render, plano gratuito)
+## Publicar na internet (Render + Neon, planos gratuitos)
 
-1. Crie uma conta em https://render.com entrando com o GitHub.
-2. Clique em **New > Blueprint** e escolha este repositório. O arquivo `render.yaml` já tem tudo configurado.
-3. Ao terminar, o Render mostra um endereço como `https://vila-matema.onrender.com`. É esse link que vai para os alunos.
+1. **Banco de dados**: crie uma conta em https://neon.com, crie um projeto e copie a *connection string* (começa com `postgresql://`).
+2. **Servidor**: no Render, **New > Blueprint** com este repositório (ou, se o serviço já existe, abra *Environment*). Preencha `DATABASE_URL` com o endereço do Neon e `ADMIN_SENHA` com uma senha sua.
+3. O Render publica sozinho a cada merge na branch `main`.
 
-No plano gratuito o servidor "dorme" depois de 15 minutos sem uso e leva cerca de um minuto para acordar. Abra o link alguns minutos antes da aula.
+No plano gratuito do Render o servidor "dorme" depois de 15 minutos sem uso e leva cerca de um minuto para acordar. Abra o link alguns minutos antes da aula.
 
 ## Estrutura
 
 - `server.js`: serve o jogo e cuida das salas por WebSocket (`/ws`).
 - `public/index.html`: o jogo inteiro (desenho, controles, diálogos, desafios).
 - `public/mundo.js`: o mapa, usado pelo jogo e pelo servidor.
+- `public/professor.html`: página do professor.
+- `dados/turmas.js`: os ambientes e a lista de exemplo.
+- `dados/armazem.js`: onde alunos, códigos e progresso são guardados (Postgres ou arquivo).
 - `test/`: testes do servidor.

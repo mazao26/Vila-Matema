@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Vila Matema</title>
-<meta name="claude:search" content="Protótipo de RPG educativo 2D com visão de cima, jogável no navegador. O jogador cria um personagem, entra com o código da turma para ver os colegas ao vivo, explora uma pequena vila em pixel art e conversa com uma coruja guardiã que propõe desafios de matemática do 6º ano para liberar a ponte. O mapa ocupa a tela toda, com controles de toque no celular.">
+<meta name="claude:search" content="Protótipo de RPG educativo 2D com visão de cima, jogável no navegador. O aluno escolhe a turma, entra com seu código de acesso, monta o avatar, vê os colegas ao vivo, explora uma pequena vila em pixel art e conversa com uma coruja guardiã que propõe desafios de matemática do 6º ano para liberar a ponte. O mapa ocupa a tela toda, com controles de toque no celular.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
@@ -62,7 +62,7 @@ body{margin:0;background:#1f5f2e;color:#1d1a24;font:16px/1.5 Nunito,system-ui,sa
 .opts{display:grid;gap:6px;font-size:14px}
 .opts label{font-weight:800}
 .opts small{color:#b9b4d8;font-size:13px}
-#nm,#tm{font:600 16px 'Pixelify Sans';width:100%;max-width:260px;padding:7px 9px;border-radius:5px;border:2px solid var(--line);background:var(--paper);color:var(--line)}
+#nm-x{font:600 16px 'Pixelify Sans';width:100%;max-width:260px;padding:7px 9px;border-radius:5px;border:2px solid var(--line);background:var(--paper);color:var(--line)}
 .sw{display:flex;flex-wrap:wrap;gap:8px}
 .sw button{width:32px;height:32px;border-radius:50%;border:3px solid var(--line);cursor:pointer;padding:0}
 .sw button[aria-pressed=true]{outline:3px solid #fff;outline-offset:1px}
@@ -71,6 +71,18 @@ body{margin:0;background:#1f5f2e;color:#1d1a24;font:16px/1.5 Nunito,system-ui,sa
 .keys{grid-column:1/-1;margin:0;color:#b9b4d8;font-size:14px}
 .keys kbd{font:600 13px 'Pixelify Sans';background:#f4f1ff;color:var(--ink2);border-radius:3px;padding:0 5px}
 @media(max-width:480px){.card{grid-template-columns:1fr}.prev{justify-self:start}}
+.card.simples{display:flex;flex-direction:column;gap:12px}
+.ambs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ambs button{font:700 19px/1.2 'Pixelify Sans';text-align:left;color:#fff;background:#332f63;border:3px solid var(--line);border-left:14px solid var(--c);border-radius:8px;padding:16px 14px;min-height:72px;cursor:pointer}
+.ambs button:hover{background:#3d3975}
+.ambs button.prof{grid-column:1/-1;background:#2b2850}
+.nomes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:55vh;overflow:auto;padding:2px}
+.nomes button{font:700 15px Nunito;text-align:left;background:var(--paper);color:var(--line);border:2px solid var(--line);border-radius:6px;padding:8px 10px;min-height:44px;cursor:pointer}
+.voltar,.link{align-self:flex-start;font:700 14px Nunito;background:none;border:0;color:#c9c4ef;padding:6px 0;min-height:36px;cursor:pointer;text-decoration:underline}
+#cod{font:600 20px 'Pixelify Sans';width:100%;max-width:280px;padding:8px 10px;border-radius:5px;border:2px solid var(--line);background:var(--paper);color:var(--line)}
+.card label{font-weight:800}
+.erro{margin:0;color:#ffb3a6;min-height:1.4em;font-weight:700}
+.msg{color:#c9c4ef;margin:0}
 /* controles de toque: só aparecem em telas de toque */
 .pad{display:none}
 @media(hover:none) and (pointer:coarse){
@@ -97,7 +109,7 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 <div id="screen">
  <canvas id="cv" width="240" height="160"></canvas>
  <div id="tags"></div>
- <div id="hud" hidden><span id="hn"></span><span id="hon">Sozinho</span><span id="hb">★ 0</span><button id="reset" type="button">Novo personagem</button></div>
+ <div id="hud" hidden><span id="hn"></span><span id="hon">Sozinho</span><span id="hb">★ 0</span><button id="reset" type="button">Sair</button></div>
  <div class="chat" id="chat" hidden><span>Falar:</span></div>
  <div class="pad" id="pad" hidden>
   <div class="dp">
@@ -114,25 +126,38 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
   <div id="qo"></div>
   <div id="fb" hidden></div>
  </div>
- <form id="create">
-  <div class="card">
+ <div id="create">
+  <div class="card simples" id="s-amb">
    <h1>Vila Matema</h1>
-   <h2 id="ct">Crie seu personagem</h2>
+   <h2>Escolha seu ambiente</h2>
+   <div class="ambs" id="ambs"><p class="msg">Carregando…</p></div>
+  </div>
+  <div class="card simples" id="s-lista" hidden>
+   <button type="button" class="voltar" data-v="s-amb">← Voltar</button>
+   <h2 id="lt">Quem é você?</h2>
+   <div class="nomes" id="nomes"></div>
+  </div>
+  <form class="card simples" id="s-cod" hidden>
+   <button type="button" class="voltar" data-v="s-lista">← Voltar</button>
+   <h2 id="cg">Olá!</h2>
+   <label for="cod">Seu código de acesso</label>
+   <input id="cod" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ex.: tucano47">
+   <p class="erro" id="erro" role="alert"></p>
+   <button class="go" type="submit">Entrar</button>
+  </form>
+  <form class="card" id="s-av" hidden>
+   <h1>Vila Matema</h1>
+   <h2 id="ct">Monte seu avatar</h2>
    <div class="prev"><canvas id="pv" width="16" height="16"></canvas></div>
    <div class="opts">
-    <label for="nm">Nome</label>
-    <input id="nm" maxlength="12" autocomplete="off" placeholder="Seu nome">
     <label>Pele</label><div class="sw" id="sk"></div>
     <label>Cabelo</label><div class="sw" id="hr"></div>
     <label>Camiseta</label><div class="sw" id="sh"></div>
-    <label for="tm">Código da turma <small>(opcional)</small></label>
-    <input id="tm" maxlength="20" autocomplete="off" placeholder="ex.: 6a-manha">
-    <small>Quem usar o mesmo código se encontra na mesma vila.</small>
    </div>
-   <button class="go" type="submit">Começar aventura</button>
-   <p class="keys">No computador: <kbd>setas</kbd> ou <kbd>WASD</kbd> para andar, <kbd>Espaço</kbd> ou <kbd>Enter</kbd> para conversar, <kbd>1</kbd>–<kbd>4</kbd> para responder. No celular, use os botões na tela.</p>
-  </div>
- </form>
+   <button class="go" type="submit" id="go">Começar aventura</button>
+   <p class="keys">No computador: <kbd>setas</kbd> ou <kbd>WASD</kbd> para andar, <kbd>Espaço</kbd> ou <kbd>Enter</kbd> para conversar, <kbd>1</kbd>–<kbd>4</kbd> para responder. No celular, use os botões na tela. <button type="button" class="link" id="sair2">Não é você? Sair</button></p>
+  </form>
+ </div>
 </div>
 <script type="module">
 import {MAP_SRC,SOLID} from './mundo.js';
@@ -146,9 +171,20 @@ const W=30,H=20,map=MAP_SRC.map(r=>(r+'.'.repeat(W)).slice(0,W).split(''));
 const DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 
 /* estado */
-let S={name:'',turma:'',skin:0,hair:0,shirt:1,owl:false,chest:false,cert:0,tent:0,intro:false};
-try{const s=JSON.parse(localStorage.getItem('vilaMatema.v1'));if(s&&typeof s==='object')S=Object.assign(S,s)}catch(e){}
-const save=()=>{try{localStorage.setItem('vilaMatema.v1',JSON.stringify(S))}catch(e){}};
+const NOVO={name:'',skin:0,hair:0,shirt:1,owl:false,chest:false,cert:0,tent:0,intro:false};
+let S={...NOVO};
+/* entrada e progresso salvos no servidor */
+const LS='vilaMatema.ficha';
+let FICHA=null,ME=null,saveT=0,lastSaved='';
+try{FICHA=localStorage.getItem(LS)}catch(e){}
+const perfil=()=>({look:{s:S.skin,h:S.hair,c:S.shirt},owl:S.owl,chest:S.chest,intro:S.intro,cert:S.cert,tent:S.tent,x:P.tx,y:P.ty,d:P.dir});
+function saveNow(beacon){
+ if(!FICHA)return;const body=JSON.stringify({ficha:FICHA,perfil:perfil()});
+ if(body===lastSaved)return;lastSaved=body;
+ if(beacon&&navigator.sendBeacon)return navigator.sendBeacon('/api/perfil',body);
+ fetch('/api/perfil',{method:'POST',body,keepalive:true}).then(r=>{if(r.status===401)sair()}).catch(()=>{lastSaved=''});
+}
+const save=()=>{clearTimeout(saveT);saveT=setTimeout(saveNow,800)};
 let mode='create';
 const P={x:4,y:5,tx:4,ty:5,t:0,moving:false,dir:'down',steps:0};
 const npcs=[
@@ -371,28 +407,73 @@ const pv=$('pv'),pg=pv.getContext('2d');
 function swatches(id,cols,key,label){
  const el=$(id);el.innerHTML=cols.map((c,i)=>`<button type="button" aria-label="${label} ${i+1}" style="background:${c}"></button>`).join('');
  const bs=[...el.children];
- const sync=()=>bs.forEach((b,i)=>b.setAttribute('aria-pressed',String(S[key]===i)));
+ const sync=()=>bs.forEach((b,i)=>b.setAttribute('aria-pressed',String(S[key]===i)));syncSw.push(sync);
  bs.forEach((b,i)=>b.onclick=()=>{S[key]=i;sync()});sync();
 }
-swatches('sk',SKIN,'skin','Pele');swatches('hr',HAIR,'hair','Cabelo');swatches('sh',SHIRT,'shirt','Camiseta');
-$('nm').value=S.name;$('tm').value=S.turma||'';
-if(S.name)$('ct').textContent=`Que bom te ver de novo, ${S.name}!`;
+const syncSw=[];
+function swatchesAll(){$('sk').innerHTML='';swatches('sk',SKIN,'skin','Pele');swatches('hr',HAIR,'hair','Cabelo');swatches('sh',SHIRT,'shirt','Camiseta')}
 const order=['down','left','up','right'];
 function preview(t){if(mode==='create'){pg.clearRect(0,0,16,16);drawChar(pg,0,0,order[Math.floor(t/900)%4],[0,1,0,2][Math.floor(t/220)%4],pal())}requestAnimationFrame(preview)}
 requestAnimationFrame(preview);
 function updHud(){$('hn').textContent=S.name;$('hb').textContent='★ '+(S.chest?1:0);send({t:'badge',b:S.chest?1:0})}
-$('create').addEventListener('submit',e=>{
+const TELAS=['s-amb','s-lista','s-cod','s-av'];
+const tela=id=>{TELAS.forEach(t=>$(t).hidden=t!==id);const f=$(id).querySelector('input,button:not(.voltar)');if(f&&id!=='s-av')setTimeout(()=>f.focus(),0)};
+document.querySelectorAll('.voltar').forEach(b=>b.onclick=()=>tela(b.dataset.v));
+let TURMA=null,ALUNO=null;
+const api=(url,body)=>fetch(url,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{}).then(async r=>({ok:r.ok,status:r.status,data:await r.json().catch(()=>({}))}));
+function msg(el,t){el.innerHTML='';const p=document.createElement('p');p.className='msg';p.textContent=t;el.append(p)}
+async function carregaTurmas(){
+ const el=$('ambs');
+ try{const r=await api('/api/turmas');if(!r.ok)throw 0;
+  el.innerHTML='';
+  r.data.forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=t.nome;b.style.setProperty('--c',/^#[0-9a-f]{6}$/i.test(t.cor)?t.cor:'#888');if(t.id==='professores')b.className='prof';b.onclick=()=>abreTurma(t);el.append(b)});
+ }catch(e){msg(el,'Não consegui falar com o servidor. Recarregue a página em alguns segundos.')}
+}
+async function abreTurma(t){
+ TURMA=t;$('lt').textContent=`${t.nome}: quem é você?`;msg($('nomes'),'Carregando…');tela('s-lista');
+ const r=await api(`/api/turmas/${encodeURIComponent(t.id)}/alunos`).catch(()=>({ok:false}));
+ if(!r.ok)return msg($('nomes'),'Não consegui carregar a lista. Tente de novo.');
+ if(!r.data.length)return msg($('nomes'),'Esta turma ainda não tem ninguém cadastrado. Peça ao professor.');
+ $('nomes').innerHTML='';
+ r.data.forEach(a=>{const b=document.createElement('button');b.type='button';b.textContent=a.nome;b.onclick=()=>{ALUNO=a;$('cg').textContent=`Olá, ${a.nome}!`;$('cod').value='';$('erro').textContent='';tela('s-cod')};$('nomes').append(b)});
+}
+$('s-cod').addEventListener('submit',async e=>{
+ e.preventDefault();$('erro').textContent='';
+ const r=await api('/api/entrar',{aluno:ALUNO&&ALUNO.id,codigo:$('cod').value}).catch(()=>({ok:false,data:{erro:'Sem conexão com o servidor.'}}));
+ if(!r.ok)return $('erro').textContent=r.data.erro||'Não deu certo. Tente de novo.';
+ FICHA=r.data.ficha;try{localStorage.setItem(LS,FICHA)}catch(e){}
+ entrou(r.data,false);
+});
+function entrou(d,volta){
+ ME=d.aluno;S={...NOVO,name:ME.nome};
+ const p=d.perfil;
+ if(p){Object.assign(S,{skin:p.look.s,hair:p.look.h,shirt:p.look.c,owl:p.owl,chest:p.chest,intro:p.intro,cert:p.cert,tent:p.tent});Object.assign(P,{x:p.x,y:p.y,tx:p.x,ty:p.y,t:0,moving:false,dir:p.d})}
+ else Object.assign(P,{x:4,y:5,tx:4,ty:5,t:0,moving:false,dir:'down'});
+ syncSw.forEach(f=>f());placeOwl();
+ $('ct').textContent=p?`Que bom te ver de novo, ${ME.nome}!`:`Boas-vindas, ${ME.nome}! Monte seu avatar.`;
+ $('go').textContent=p?'Continuar aventura':'Começar aventura';
+ tela('s-av');
+}
+function sair(){
+ if(mode!=='create')saveNow();
+ if(ws){ws.onclose=null;ws.close();ws=null}online=false;clearOthers();updOnline();
+ FICHA=null;ME=null;lastSaved='';try{localStorage.removeItem(LS)}catch(e){}
+ $('dlg').hidden=true;$('quiz').hidden=true;$('hud').hidden=true;$('create').hidden=false;mode='create';grow();tela('s-amb');
+}
+$('reset').onclick=sair;$('sair2').onclick=sair;
+$('s-av').addEventListener('submit',e=>{
  e.preventDefault();
- S.name=($('nm').value.trim()||'Viajante').slice(0,12);S.turma=$('tm').value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/[^a-z0-9_.-]+/g,'-').replace(/^[^a-z0-9]+|[^a-z0-9]+$/g,'').slice(0,30);save();connect();
+ save();connect();
  $('create').hidden=true;$('hud').hidden=false;updHud();placeOwl();mode='play';grow();
  document.activeElement&&document.activeElement.blur();
  if(!S.intro){S.intro=true;save();say('',[`${S.name}, boas-vindas à Vila Matema!`,'Use as setas ou o direcional para andar. Aperte A (ou Espaço) virado para alguém para conversar.','Siga o caminho de terra até a ponte, a leste.'])}
 });
-$('reset').onclick=()=>{if(ws){ws.onclose=null;ws.close();ws=null}online=false;clearOthers();updOnline();
- Object.assign(S,{owl:false,chest:false,cert:0,tent:0,intro:false});save();
- Object.assign(P,{x:4,y:5,tx:4,ty:5,t:0,moving:false,dir:'down'});placeOwl();
- $('dlg').hidden=true;$('quiz').hidden=true;$('hud').hidden=true;$('create').hidden=false;$('ct').textContent='Crie seu personagem';mode='create';grow();$('nm').focus();
-};
+setInterval(()=>{if(mode!=='create')saveNow()},15000);
+addEventListener('pagehide',()=>{if(mode!=='create')saveNow(true)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode!=='create')saveNow(true)});
+swatchesAll();
+if(FICHA)api('/api/eu',{ficha:FICHA}).then(r=>{if(r.ok)entrou(r.data,true);else{try{localStorage.removeItem(LS)}catch(e){}FICHA=null;tela('s-amb')}}).catch(()=>tela('s-amb'));
+carregaTurmas();
 /* modo online: servidor próprio (WebSocket), salas por código da turma */
 const CAM={x:0,y:0,px:0,py:0};
 const others=new Map();
@@ -412,7 +493,7 @@ function upsert(p){
  if(!o){o={px:x*16,py:y*16,tag:document.createElement('div'),bub:document.createElement('div'),say:null,sayAt:0,b:0};o.tag.className='tag';o.bub.className='say';o.bub.hidden=true;$('tags').append(o.tag,o.bub);others.set(p.id,o)}
  o.x=x;o.y=y;if(DIRS[p.d])o.d=p.d;else if(!o.d)o.d='down';
  if(p.look)o.pal={skin:SKIN[int(p.look.s,0,3,0)],hair:HAIR[int(p.look.h,0,4,0)],shirt:SHIRT[int(p.look.c,0,4,0)]};
- if(typeof p.name==='string')o.name=p.name.slice(0,12);
+ if(typeof p.name==='string')o.name=p.name.slice(0,16);
  if(p.b!==undefined)o.b=p.b===1?1:0;
  o.tag.textContent=(o.name||'Aluno')+(o.b?' ★':'');
 }
@@ -428,6 +509,7 @@ function onMsg(ev){
  else if(m.t==='say'){const o=others.get(m.id);if(o&&PHRASES[m.k]!==undefined){o.say=PHRASES[m.k];o.sayAt=performance.now()}}
  else if(m.t==='pos'){Object.assign(P,{x:m.x,y:m.y,tx:m.x,ty:m.y,t:0,moving:false})}
  else if(m.t==='full'){online=false;$('hon').textContent='Turma cheia'}
+ else if(m.t==='auth'){return sair()}
  updOnline();
 }
 function connect(){
@@ -435,7 +517,7 @@ function connect(){
  if(ws){ws.onclose=null;ws.close()}
  clearOthers();online=false;updOnline();
  ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
- ws.onopen=()=>send({t:'hello',name:S.name,turma:S.turma,look:{s:S.skin,h:S.hair,c:S.shirt},x:P.tx,y:P.ty,d:P.dir,b:S.chest?1:0});
+ ws.onopen=()=>send({t:'hello',ficha:FICHA,look:{s:S.skin,h:S.hair,c:S.shirt},x:P.tx,y:P.ty,d:P.dir,b:S.chest?1:0});
  ws.onmessage=onMsg;
  ws.onclose=()=>{online=false;clearOthers();updOnline();if(mode!=='create'){const w=Math.min(15000,1000*2**retry++);setTimeout(()=>{if(mode!=='create')connect()},w)}};
 }

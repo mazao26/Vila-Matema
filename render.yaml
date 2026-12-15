@@ -1,4 +1,4 @@
-# Configuração para publicar no Render (render.com) com um clique em "New > Blueprint".
+# Configuração para publicar no Render (render.com) com "New > Blueprint".
 services:
   - type: web
     name: vila-matema
@@ -10,3 +10,12 @@ services:
     envVars:
       - key: MAX_POR_TURMA
         value: "40"
+      # Assina as fichas de acesso dos alunos. O Render gera um valor aleatório.
+      - key: SEGREDO
+        generateValue: true
+      # Senha da página /professor. Você escolhe no painel do Render.
+      - key: ADMIN_SENHA
+        sync: false
+      # Endereço do banco Postgres (ex.: Neon gratuito) onde o progresso fica salvo.
+      - key: DATABASE_URL
+        sync: false
