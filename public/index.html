@@ -7,32 +7,48 @@
 <meta name="claude:search" content="Protótipo de RPG educativo 2D com visão de cima, jogável no navegador. O aluno escolhe a turma, entra com seu código de acesso, monta o avatar, vê os colegas ao vivo, explora uma pequena vila em pixel art e conversa com uma coruja guardiã que propõe desafios de matemática do 6º ano para liberar a ponte. O mapa ocupa a tela toda, com controles de toque no celular.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Pixelify+Sans:wght@400;600;700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--acc:#ff5c47;--paper:#fffdf5;--line:#1d1a24;--ink2:#25224a;--blue:#2747c9}
+:root{--fl:'Atkinson Hyperlegible',Nunito,sans-serif;--acc:#ff5c47;--paper:#fffdf5;--line:#1d1a24;--ink2:#25224a;--blue:#2747c9}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:#1f5f2e;color:#1d1a24;font:16px/1.5 Nunito,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
 [hidden]{display:none!important}
+body.pixel{--fl:'Pixelify Sans',sans-serif}
+body.grande .box{font-size:clamp(19px,2.6vw,24px)}
+body.grande .tag,body.grande .say{font-size:17px}
+body.grande .chat button{font-size:16px}
 #screen{position:fixed;inset:0;overflow:hidden}
 #cv{position:absolute;left:0;top:0;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
 #tags{position:absolute;inset:0;pointer-events:none}
-.tag,.say{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;font:600 14px 'Pixelify Sans';border-radius:4px}
+.tag,.say{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;font:600 14px var(--fl);border-radius:4px}
 .tag{color:#fff;background:rgba(20,18,40,.7);padding:0 6px}
 .say{background:var(--paper);color:var(--line);border:2px solid var(--line);padding:1px 8px;z-index:1}
 /* barra de cima */
-#hud{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:8px;align-items:center;font:600 16px 'Pixelify Sans';color:#fff;pointer-events:none}
+#hud{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:8px;align-items:center;font:600 16px var(--fl);color:#fff;pointer-events:none}
 #hud span{background:rgba(20,18,40,.72);padding:4px 10px;border-radius:6px}
 #hud #hb{margin-left:auto}
-#som[aria-pressed=false]{opacity:.7}
-#reset,#som{pointer-events:auto;font:700 14px Nunito;background:rgba(20,18,40,.72);color:#fff;border:0;border-radius:6px;padding:0 12px;min-height:36px;cursor:pointer}
+#opcoes{position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 46px);right:10px;width:min(320px,calc(100% - 20px));max-height:calc(100% - 70px);overflow:auto;padding:.6em .9em .9em;font-family:var(--fl);font-size:16px;z-index:5}
+.oh{display:flex;justify-content:space-between;align-items:center;font-size:1.15em}
+.oh button{font:700 18px Nunito;background:none;border:0;cursor:pointer;min-width:40px;min-height:40px;color:var(--line)}
+.ol{margin:.5em 0 .25em;font-weight:700;color:var(--blue)}
+.seg{display:flex;gap:6px}
+.seg button,.vol button,.oa button{flex:1;font:700 15px var(--fl);background:#eef0ff;color:var(--line);border:2px solid var(--line);border-radius:6px;min-height:40px;cursor:pointer;padding:0 8px}
+.seg button[aria-pressed=true]{background:#ffd23f}
+.vol{display:flex;align-items:center;gap:8px;margin-top:.5em;font-weight:700}
+.vol input{flex:1}
+.vol button{flex:none}
+.oa{display:flex;gap:6px;margin-top:.9em}
+.oa #reset{background:#ffb3a6}
+#opc{margin-left:0}
+#opc{pointer-events:auto;font:700 14px Nunito;background:rgba(20,18,40,.72);color:#fff;border:0;border-radius:6px;padding:0 12px;min-height:36px;cursor:pointer}
 /* frases rápidas */
 .chat{position:absolute;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px;max-width:calc(100% - 20px);overflow-x:auto;padding:6px;background:rgba(20,18,40,.55);border-radius:28px;scrollbar-width:none}
-.chat span{font:600 15px 'Pixelify Sans';color:#fff;align-self:center;padding:0 4px 0 8px;flex:none}
+.chat span{font:600 15px var(--fl);color:#fff;align-self:center;padding:0 4px 0 8px;flex:none}
 .chat button{flex:none;font:700 14px Nunito;background:var(--paper);color:var(--line);border:0;border-radius:20px;padding:6px 14px;min-height:40px;cursor:pointer}
 .chat button:disabled{opacity:.5;cursor:default}
 /* caixas de diálogo e desafio */
-.box{background:var(--paper);color:var(--line);border:3px solid var(--line);border-radius:8px;box-shadow:inset 0 0 0 2px #d9d1b8,0 10px 30px rgba(0,0,0,.35);font:600 clamp(16px,2.2vw,20px)/1.4 'Pixelify Sans'}
+.box{background:var(--paper);color:var(--line);border:3px solid var(--line);border-radius:8px;box-shadow:inset 0 0 0 2px #d9d1b8,0 10px 30px rgba(0,0,0,.35);font:600 clamp(16px,2.2vw,20px)/1.4 var(--fl)}
 #dlg{position:absolute;left:50%;transform:translateX(-50%);bottom:84px;width:min(760px,calc(100% - 20px));padding:.7em 1em 1.3em;min-height:110px}
 #who{display:block;color:var(--blue);font-weight:700}
 #txt{margin:0}
@@ -56,41 +72,41 @@ body{margin:0;background:#1f5f2e;color:#1d1a24;font:16px/1.5 Nunito,system-ui,sa
 /* criação de personagem */
 #create{position:absolute;inset:0;display:grid;place-items:center;padding:16px;overflow:auto;background:rgba(20,18,40,.55)}
 .card{background:var(--ink2);color:#f4f1ff;border:3px solid var(--line);border-radius:12px;box-shadow:0 20px 50px rgba(0,0,0,.45);padding:clamp(16px,3vw,28px);width:min(560px,100%);display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 20px}
-.card h1{grid-column:1/-1;margin:0;font:700 clamp(34px,6vw,48px)/1.05 'Pixelify Sans'}
-.card h2{grid-column:1/-1;margin:-6px 0 0;font:600 18px/1.2 'Pixelify Sans';color:#c9c4ef}
+.card h1{grid-column:1/-1;margin:0;font:700 clamp(34px,6vw,48px)/1.05 'Pixelify Sans',sans-serif}
+.card h2{grid-column:1/-1;margin:-6px 0 0;font:600 18px/1.2 var(--fl);color:#c9c4ef}
 .prev{display:grid;place-items:center;background:#5fb04a;border-radius:8px;padding:8px;align-self:start;box-shadow:inset 0 0 0 3px var(--line)}
 #pv{width:clamp(96px,22vw,144px);aspect-ratio:1;image-rendering:pixelated}
 .opts{display:grid;gap:6px;font-size:14px}
 .opts label{font-weight:800}
 .opts small{color:#b9b4d8;font-size:13px}
-#nm-x{font:600 16px 'Pixelify Sans';width:100%;max-width:260px;padding:7px 9px;border-radius:5px;border:2px solid var(--line);background:var(--paper);color:var(--line)}
+#nm-x{font:600 16px var(--fl);width:100%;max-width:260px;padding:7px 9px;border-radius:5px;border:2px solid var(--line);background:var(--paper);color:var(--line)}
 .sw{display:flex;flex-wrap:wrap;gap:8px}
 .ed{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;align-items:center}
 .edl{font-weight:800}
 .ed .sw{gap:6px}
 .ed .sw button{width:28px;height:28px}
 .st{display:flex;align-items:center;gap:6px}
-.st span{flex:1;text-align:center;font:600 15px 'Pixelify Sans';background:#332f63;border-radius:6px;padding:4px 6px;min-height:32px;line-height:24px}
+.st span{flex:1;text-align:center;font:600 15px var(--fl);background:#332f63;border-radius:6px;padding:4px 6px;min-height:32px;line-height:24px}
 .st button{width:36px;height:36px;flex:none;font:700 20px/1 Nunito;background:var(--paper);color:var(--line);border:2px solid var(--line);border-radius:6px;cursor:pointer;padding:0}
 #sortear{justify-self:start}
 .credito{grid-column:1/-1;margin:0;color:#8e89b8;font-size:13px}
 .credito a{color:inherit}
 .sw button{width:32px;height:32px;border-radius:50%;border:3px solid var(--line);cursor:pointer;padding:0}
 .sw button[aria-pressed=true]{outline:3px solid #fff;outline-offset:1px}
-.go{grid-column:1/-1;justify-self:start;font:700 18px 'Pixelify Sans';background:var(--acc);color:#fff;border:3px solid var(--line);border-radius:8px;padding:8px 20px;cursor:pointer;box-shadow:0 4px 0 var(--line);min-height:48px}
+.go{grid-column:1/-1;justify-self:start;font:700 18px var(--fl);background:var(--acc);color:#fff;border:3px solid var(--line);border-radius:8px;padding:8px 20px;cursor:pointer;box-shadow:0 4px 0 var(--line);min-height:48px}
 .go:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
 .keys{grid-column:1/-1;margin:0;color:#b9b4d8;font-size:14px}
-.keys kbd{font:600 13px 'Pixelify Sans';background:#f4f1ff;color:var(--ink2);border-radius:3px;padding:0 5px}
+.keys kbd{font:600 13px var(--fl);background:#f4f1ff;color:var(--ink2);border-radius:3px;padding:0 5px}
 @media(max-width:480px){.card{grid-template-columns:1fr}.prev{justify-self:start}}
 .card.simples{display:flex;flex-direction:column;gap:12px}
 .ambs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.ambs button{font:700 19px/1.2 'Pixelify Sans';text-align:left;color:#fff;background:#332f63;border:3px solid var(--line);border-left:14px solid var(--c);border-radius:8px;padding:16px 14px;min-height:72px;cursor:pointer}
+.ambs button{font:700 19px/1.2 var(--fl);text-align:left;color:#fff;background:#332f63;border:3px solid var(--line);border-left:14px solid var(--c);border-radius:8px;padding:16px 14px;min-height:72px;cursor:pointer}
 .ambs button:hover{background:#3d3975}
 .ambs button.prof{grid-column:1/-1;background:#2b2850}
 .nomes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:55vh;overflow:auto;padding:2px}
 .nomes button{font:700 15px Nunito;text-align:left;background:var(--paper);color:var(--line);border:2px solid var(--line);border-radius:6px;padding:8px 10px;min-height:44px;cursor:pointer}
 .voltar,.link{align-self:flex-start;font:700 14px Nunito;background:none;border:0;color:#c9c4ef;padding:6px 0;min-height:36px;cursor:pointer;text-decoration:underline}
-#cod{font:600 20px 'Pixelify Sans';width:100%;max-width:280px;padding:8px 10px;border-radius:5px;border:2px solid var(--line);background:var(--paper);color:var(--line)}
+#cod{font:600 20px var(--fl);width:100%;max-width:280px;padding:8px 10px;border-radius:5px;border:2px solid var(--line);background:var(--paper);color:var(--line)}
 .card label{font-weight:800}
 .erro{margin:0;color:#ffb3a6;min-height:1.4em;font-weight:700}
 .msg{color:#c9c4ef;margin:0}
@@ -109,7 +125,7 @@ body{margin:0;background:#1f5f2e;color:#1d1a24;font:16px/1.5 Nunito,system-ui,sa
 .dp [data-k=left]{grid-area:2/1;border-radius:10px 0 0 10px}.dp [data-k=right]{grid-area:2/3;border-radius:0 10px 10px 0}
 .dp .c{grid-area:2/2;background:rgba(20,18,40,.8)}
 .ab{display:flex;gap:14px;align-items:flex-end;opacity:.9}
-.ab button{width:62px;height:62px;border-radius:50%;background:var(--acc);color:#fff;font:700 22px 'Pixelify Sans';box-shadow:0 4px 0 #a8321f}
+.ab button{width:62px;height:62px;border-radius:50%;background:var(--acc);color:#fff;font:700 22px var(--fl);box-shadow:0 4px 0 #a8321f}
 .ab [data-k=a]{margin-bottom:34px}
 .ab button:active,.dp button:active{transform:translateY(2px)}
 button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
@@ -120,7 +136,15 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 <div id="screen">
  <canvas id="cv" width="240" height="160"></canvas>
  <div id="tags"></div>
- <div id="hud" hidden><span id="hn"></span><span id="hon">Sozinho</span><span id="hb">★ 0</span><button id="som" type="button" aria-pressed="true">Som ligado</button><button id="reset" type="button">Sair</button></div>
+ <div id="hud" hidden><span id="hn"></span><span id="hon">Sozinho</span><span id="hb">★ 0</span><button id="opc" type="button" aria-haspopup="dialog" aria-controls="opcoes">⚙ Opções</button></div>
+ <div id="opcoes" class="box" role="dialog" aria-label="Opções" hidden>
+  <div class="oh"><b>Opções</b><button type="button" id="opc-x" aria-label="Fechar opções">✕</button></div>
+  <p class="ol">Letra</p><div class="seg" data-pref="fonte"><button type="button" data-v="legivel">Fácil de ler</button><button type="button" data-v="pixel">Pixel</button></div>
+  <p class="ol">Tamanho do texto</p><div class="seg" data-pref="tam"><button type="button" data-v="normal">Normal</button><button type="button" data-v="grande">Grande</button></div>
+  <p class="ol">Som</p><div class="seg" data-pref="som"><button type="button" data-v="1">Ligado</button><button type="button" data-v="0">Desligado</button></div>
+  <div class="vol"><label for="vol">Volume</label><input type="range" id="vol" min="0" max="100" step="5"><button type="button" id="teste-som">Testar som</button></div>
+  <div class="oa"><button type="button" id="edita-av">Mudar avatar</button><button type="button" id="reset">Sair</button></div>
+ </div>
  <div class="chat" id="chat" hidden><span>Falar:</span></div>
  <div class="pad" id="pad" hidden>
   <div class="dp">
@@ -227,9 +251,29 @@ function avatar(l){
 const sorteia=()=>{const l={};for(const [k,n] of Object.entries(LOOK_N))l[k]=Math.floor(Math.random()*n);l.b=Math.random()<.85?0:l.b;l.h=Math.random()<.6?0:l.h;l.o=Math.random()<.7?0:l.o;return l};
 const OUT='#1a1420';
 /* sons: Kenney Desert Shooter Pack (CC0) */
-const SOM={};for(const n of ['acerto','erro','clique','premio'])SOM[n]=new Audio(`som/${n}.mp3`);
-let somOn=true;try{somOn=localStorage.getItem('vilaMatema.som')!=='0'}catch(e){}
-function toca(n,vol=.5){if(!somOn)return;const a=SOM[n];try{a.currentTime=0;a.volume=vol;a.play().catch(()=>{})}catch(e){}}
+/* preferências do jogador, guardadas neste navegador */
+const PREF={fonte:'legivel',tam:'normal',som:'1',vol:80};
+try{Object.assign(PREF,JSON.parse(localStorage.getItem('vilaMatema.prefs')||'{}'))}catch(e){}
+try{if(localStorage.getItem('vilaMatema.som')==='0')PREF.som='0'}catch(e){}
+const guardaPref=()=>{try{localStorage.setItem('vilaMatema.prefs',JSON.stringify(PREF))}catch(e){}};
+const aplicaPref=()=>{document.body.classList.toggle('pixel',PREF.fonte==='pixel');document.body.classList.toggle('grande',PREF.tam==='grande')};
+aplicaPref();
+/* sons: Kenney Desert Shooter Pack (CC0). Web Audio, liberado no primeiro toque ou tecla; senão, <audio> */
+const SONS=['acerto','erro','clique','premio'],SOM={},BUF={};let AC=null;
+for(const n of SONS)SOM[n]=new Audio(`som/${n}.mp3`);
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+function liberaSom(){
+ if(AC){if(AC.state==='suspended')AC.resume().catch(()=>{});return}
+ const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+ try{AC=new C()}catch(e){return}
+ for(const n of SONS)fetch(`som/${n}.mp3`).then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>AC.decodeAudioData(b,ok,no))).then(d=>BUF[n]=d).catch(()=>{});
+}
+addEventListener('pointerdown',liberaSom,true);addEventListener('keydown',liberaSom,true);
+function toca(n,vol=1){
+ if(PREF.som!=='1')return;const v=Math.min(1,vol*PREF.vol/100);if(!v)return;
+ if(AC&&BUF[n]){if(AC.state==='suspended')AC.resume().catch(()=>{});const s=AC.createBufferSource(),g=AC.createGain();g.gain.value=v;s.buffer=BUF[n];s.connect(g);g.connect(AC.destination);s.start();return}
+ const a=SOM[n];try{a.currentTime=0;a.volume=v;a.play().catch(()=>{})}catch(e){}
+}
 
 
 const W=30,H=20,map=MAP_SRC.map(r=>(r+'.'.repeat(W)).slice(0,W).split(''));
@@ -353,6 +397,8 @@ const held=[];
 const KEYMAP={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right',W:'up',S:'down',A:'left',D:'right'};
 document.addEventListener('keydown',e=>{
  if(mode==='create')return;
+ if(mode==='menu'){if(e.key==='Escape'){fechaOpc();e.preventDefault()}return}
+ if(e.key==='Escape'&&mode==='play'){abreOpc();e.preventDefault();return}
  const k=KEYMAP[e.key];
  if(mode==='quiz'){
   if(/^[1-4]$/.test(e.key)){choose(+e.key-1);e.preventDefault();return}
@@ -382,7 +428,7 @@ function say(who,lines,cb){mode='dialog';held.length=0;Object.assign(dlg,{lines,
 function dlgAdvance(){
  const L=dlg.lines[dlg.i];
  if(dlg.shown<L.length){dlg.shown=L.length;$('txt').textContent=L;return}
- dlg.i++;dlg.shown=0;toca('clique',.25);
+ dlg.i++;dlg.shown=0;toca('clique',.4);
  if(dlg.i>=dlg.lines.length){$('dlg').hidden=true;mode='play';const cb=dlg.cb;dlg.cb=null;cb&&cb()}
 }
 
@@ -441,7 +487,7 @@ function paintSel(){$('qo').querySelectorAll('button').forEach((b,i)=>b.classLis
 function moveSel(k){if(Q.answered)return;const m={left:-1,right:1,up:-2,down:2}[k];Q.sel=(Q.sel+m+4)%4;paintSel()}
 function choose(i){
  if(Q.answered||mode!=='quiz')return;Q.answered=true;S.tent++;
- const ok=i===Q.cur.ans;if(ok){Q.got++;S.cert++}save();toca(ok?'acerto':'erro',ok?.5:.35);
+ const ok=i===Q.cur.ans;if(ok){Q.got++;S.cert++}save();toca(ok?'acerto':'erro',ok?1:.7);
  const bs=$('qo').querySelectorAll('button');bs.forEach((b,j)=>{b.classList.remove('sel');if(j===Q.cur.ans)b.classList.add('ok');else if(j===i)b.classList.add('no')});
  $('qp').textContent=`Acertos ${Q.got}/${Q.need}`;
  const fb=$('fb');fb.hidden=false;
@@ -586,11 +632,23 @@ function sair(){
  if(mode!=='create')saveNow();
  if(ws){ws.onclose=null;ws.close();ws=null}online=false;clearOthers();updOnline();
  FICHA=null;ME=null;lastSaved='';try{localStorage.removeItem(LS)}catch(e){}
- $('dlg').hidden=true;$('quiz').hidden=true;$('hud').hidden=true;$('create').hidden=false;mode='create';grow();tela('s-amb');
+ $('dlg').hidden=true;$('quiz').hidden=true;$('opcoes').hidden=true;$('hud').hidden=true;$('create').hidden=false;mode='create';grow();tela('s-amb');
 }
 $('reset').onclick=sair;
-const somBtn=()=>{$('som').setAttribute('aria-pressed',String(somOn));$('som').textContent=somOn?'Som ligado':'Som desligado'};somBtn();
-$('som').onclick=()=>{somOn=!somOn;try{localStorage.setItem('vilaMatema.som',somOn?'1':'0')}catch(e){}somBtn();toca('clique');$('som').blur()};$('sair2').onclick=sair;
+/* menu de opções */
+let modoAntes='play';
+const syncOpc=()=>{document.querySelectorAll('#opcoes .seg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(PREF[g.dataset.pref]===b.dataset.v))));$('vol').value=PREF.vol};
+function abreOpc(){if(mode==='menu')return fechaOpc();modoAntes=mode;mode='menu';held.length=0;syncOpc();$('opcoes').hidden=false;$('opc').setAttribute('aria-expanded','true');setTimeout(()=>$('opc-x').focus(),0)}
+function fechaOpc(){if(mode!=='menu')return;mode=modoAntes;$('opcoes').hidden=true;$('opc').setAttribute('aria-expanded','false');$('opc').blur()}
+$('opc').onclick=abreOpc;$('opc-x').onclick=fechaOpc;
+document.querySelectorAll('#opcoes .seg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>{PREF[g.dataset.pref]=b.dataset.v;guardaPref();aplicaPref();syncOpc();if(g.dataset.pref==='som'&&b.dataset.v==='1')toca('acerto')}));
+$('vol').oninput=()=>{PREF.vol=+$('vol').value;guardaPref()};
+$('vol').onchange=()=>toca('acerto');
+$('teste-som').onclick=()=>{if(PREF.som!=='1'){PREF.som='1';guardaPref();syncOpc()}if(!PREF.vol){PREF.vol=80;guardaPref();syncOpc()}toca('acerto')};
+$('edita-av').onclick=()=>{
+ $('opcoes').hidden=true;saveNow();mode='create';$('hud').hidden=true;$('dlg').hidden=true;$('quiz').hidden=true;$('create').hidden=false;grow();
+ $('ct').textContent='Mude o que quiser no seu avatar.';$('go').textContent='Voltar ao jogo';tela('s-av');
+};$('sair2').onclick=sair;
 $('s-av').addEventListener('submit',e=>{
  e.preventDefault();
  save();connect();
