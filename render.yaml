@@ -1,0 +1,12 @@
+# Configuração para publicar no Render (render.com) com um clique em "New > Blueprint".
+services:
+  - type: web
+    name: vila-matema
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /saude
+    envVars:
+      - key: MAX_POR_TURMA
+        value: "40"
