@@ -1,3 +1,5 @@
 node_modules/
 .env
 dados/local.json
+.neon
+.env.local
