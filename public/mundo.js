@@ -58,7 +58,7 @@ export const MAPAS={
  // Sala dos professores por dentro (só para quem entra no ambiente "professores").
  // w parede, j janela, U mural, n piso, l estante, O planta, V bebedouro, F mesa do café, Y computador, h cadeira, M mesa de reunião,
  // q poltrona, Z mesinha de centro, X porta de saída. "tapetes" são retângulos de tapete no chão.
- sala:{w:22,h:14,start:{x:10,y:12},turmas:['professores'],interior:true,tapetes:[[1,9,5,11],[8,5,13,8]],src:[
+ sala:{w:22,h:14,start:{x:10,y:12},turmas:['professores'],inicioPara:['professores'],interior:true,tapetes:[[1,9,5,11],[8,5,13,8]],src:[
 'wwwwwwwwwwwwwwwwwwwwww',
 'wwwwwjjwwwwwUUUUwwwwjw',
 'wllllOnVnFFFnOnnYYYYnw',
@@ -84,6 +84,8 @@ export function altura(m,x,y){const M=MAPAS[m];return M&&M.alto&&M.alto.some(([a
 export function mesmoNivel(m,ax,ay,bx,by){const M=MAPAS[m];if(!M)return false;const t=(x,y)=>(M.src[y]||'')[x];
  return t(ax,ay)==='E'||t(bx,by)==='E'||altura(m,ax,ay)===altura(m,bx,by)}
 export const START=MAPAS.vila.start;
+// Mapa onde um personagem novo aparece: o que tem a turma em "inicioPara" ou a vila.
+export const mapaInicial=turma=>Object.keys(MAPAS).find(k=>(MAPAS[k].inicioPara||[]).includes(turma))||'vila';
 // Quem pode estar no mapa m: mapas com "turmas" só abrem para essas turmas.
 export const podeEntrar=(m,turma)=>!!MAPAS[m]&&(!MAPAS[m].turmas||MAPAS[m].turmas.includes(turma));
 // Passagens entre mapas: pisar em (x,y) do mapa "de" leva para (px,py) do mapa "para".

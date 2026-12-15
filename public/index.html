@@ -200,7 +200,7 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
  </div>
 </div>
 <script type="module">
-import {MAPAS,SOLID,PORTAIS,LOOK_N,limpaLook,limpaFl,altura,mesmoNivel,podeEntrar} from './mundo.js';
+import {MAPAS,SOLID,PORTAIS,LOOK_N,limpaLook,limpaFl,altura,mesmoNivel,podeEntrar,mapaInicial} from './mundo.js';
 {
 const $=id=>document.getElementById(id);
 const cv=$('cv'),g=cv.getContext('2d');
@@ -1068,10 +1068,12 @@ $('s-cod').addEventListener('submit',async e=>{
 function entrou(d,volta){
  ME=d.aluno;S={...NOVO,look:sorteia(),name:ME.nome};
  const p=d.perfil;
- setMap(p&&podeEntrar(p.m,ME.turma)?p.m:'vila');plantio=null;crescer=0;pisadas.clear();
- if(p&&MID!==p.m)p.x=MAPAS.vila.start.x,p.y=MAPAS.vila.start.y;
+ // Personagem novo começa no mapa inicial da turma (a Sala dos professores começa lá dentro).
+ setMap(p?(podeEntrar(p.m,ME.turma)?p.m:'vila'):mapaInicial(ME.turma));plantio=null;crescer=0;pisadas.clear();
+ const ini=MAPAS[MID].start;
+ if(p&&MID!==p.m)p.x=ini.x,p.y=ini.y;
  if(p){Object.assign(S,{look:limpaLook(p.look),owl:p.owl,chest:p.chest,intro:p.intro,cert:p.cert,tent:p.tent,fl:limpaFl(p.fl)});Object.assign(P,{x:p.x,y:p.y,tx:p.x,ty:p.y,t:0,moving:false,dir:p.d})}
- else Object.assign(P,{x:MAPAS.vila.start.x,y:MAPAS.vila.start.y,tx:MAPAS.vila.start.x,ty:MAPAS.vila.start.y,t:0,moving:false,dir:'down'});
+ else Object.assign(P,{x:ini.x,y:ini.y,tx:ini.x,ty:ini.y,t:0,moving:false,dir:MID==='sala'?'up':'down'});
  syncSw.forEach(f=>f());placeOwl();
  $('ct').textContent=p?`Que bom te ver de novo, ${ME.nome}!`:`Boas-vindas, ${ME.nome}! Monte seu avatar.`;
  $('go').textContent=p?'Continuar aventura':'Começar aventura';
@@ -1105,7 +1107,9 @@ function comeca(){
  save();connect();
  $('create').hidden=true;$('hud').hidden=false;updHud();placeOwl();mode='play';grow();
  document.activeElement&&document.activeElement.blur();
- if(!S.intro){S.intro=true;save();say('',[`${S.name}, boas-vindas à Vila Matema!`,'Use as setas ou o direcional para andar. Aperte A (ou Espaço) virado para alguém para conversar.',`Você está na frente da ${nomeSala()}. Os caminhos levam à Coruja Ábaco (oeste), ao lago (sul), à horta (leste) e a um portão misterioso (norte).`])}
+ if(!S.intro){S.intro=true;save();
+  if(MID==='sala'){salaVista=true;return say('',[`${S.name}, boas-vindas à Vila Matema!`,'Use as setas ou o direcional para andar. Aperte A (ou Espaço) virado para alguém ou para um móvel.','Você está na sala dos professores. Pegue um café e, quando quiser, saia pela porta aqui embaixo.','Lá fora, os caminhos levam à Coruja Ábaco (oeste), ao lago (sul), à horta (leste) e a um portão misterioso (norte).'])}
+  say('',[`${S.name}, boas-vindas à Vila Matema!`,'Use as setas ou o direcional para andar. Aperte A (ou Espaço) virado para alguém para conversar.',`Você está na frente da ${nomeSala()}. Os caminhos levam à Coruja Ábaco (oeste), ao lago (sul), à horta (leste) e a um portão misterioso (norte).`])}
 }
 setInterval(()=>{if(mode!=='create')saveNow()},15000);
 addEventListener('pagehide',()=>{if(mode!=='create')saveNow(true)});
