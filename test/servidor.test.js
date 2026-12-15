@@ -63,10 +63,10 @@ test('entrada com código e progresso salvo', async () => {
   assert.equal((await post('/api/entrar', { aluno: lista[0].id, codigo: 'errado' })).status, 401);
   const e = await entra('f6-azul');
   assert.equal(e.perfil, null);
-  const perfil = { look: { s: 2, h: 3, c: 4 }, owl: true, chest: false, intro: true, cert: 3, tent: 5, x: 9, y: 10, d: 'right', extra: 'ignorado' };
+  const perfil = { look: { a: 7 }, owl: true, chest: false, intro: true, cert: 3, tent: 5, x: 9, y: 10, d: 'right', extra: 'ignorado' };
   assert.equal((await post('/api/perfil', { ficha: e.ficha, perfil })).status, 200);
   const eu = await post('/api/eu', { ficha: e.ficha });
-  assert.deepEqual(eu.data.perfil, { look: { s: 2, h: 3, c: 4 }, owl: true, chest: false, intro: true, cert: 3, tent: 5, x: 9, y: 10, d: 'right' });
+  assert.deepEqual(eu.data.perfil, { look: { a: 7 }, owl: true, chest: false, intro: true, cert: 3, tent: 5, x: 9, y: 10, d: 'right' });
   assert.equal((await post('/api/perfil', { ficha: 'falsa', perfil })).status, 401);
   // posição dentro de parede volta para o início
   await post('/api/perfil', { ficha: e.ficha, perfil: { ...perfil, x: 0, y: 0 } });
