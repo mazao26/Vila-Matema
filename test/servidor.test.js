@@ -152,6 +152,38 @@ test('passagem entre a vila e a floresta', async () => {
   a.ws.close(); b.ws.close();
 });
 
+test('sala dos professores: só professores entram, pela porta', async () => {
+  const p = await entra('professores', 0), e = await entra('f6-amarela', 0);
+  const p2 = await entra('professores', 1);
+  const a = cliente({ ficha: p.ficha, m: 'vila', x: 14, y: 9 });
+  await a.proxima('welcome');
+  const o = cliente({ ficha: p2.ficha, m: 'vila', x: 14, y: 10 });
+  await o.proxima('welcome');
+  await a.proxima('join');
+  // professor entra pela porta e sai pelo tapete da porta
+  a.envia({ t: 'move', m: 'sala', x: 10, y: 12, d: 'up' });
+  let m = (await o.proxima('move')).p;
+  assert.deepEqual([m.m, m.x, m.y], ['sala', 10, 12]);
+  a.envia({ t: 'move', m: 'sala', x: 10, y: 13, d: 'down' });
+  await o.proxima('move');
+  a.envia({ t: 'move', m: 'vila', x: 14, y: 9, d: 'down' });
+  m = (await o.proxima('move')).p;
+  assert.deepEqual([m.m, m.x, m.y], ['vila', 14, 9]);
+  o.ws.close();
+  const b = cliente({ ficha: e.ficha, m: 'vila', x: 14, y: 9 });
+  await b.proxima('welcome');
+  b.envia({ t: 'move', m: 'sala', x: 10, y: 12, d: 'up' });
+  assert.deepEqual(await b.proxima('pos'), { t: 'pos', m: 'vila', x: 14, y: 9 });
+  // aluno com a sala salva no perfil volta para a vila
+  await post('/api/perfil', { ficha: e.ficha, perfil: { m: 'sala', x: 10, y: 12 } });
+  const eu = (await post('/api/eu', { ficha: e.ficha })).data.perfil;
+  assert.deepEqual([eu.m, eu.x, eu.y], ['vila', 14, 10]);
+  // móveis bloqueiam; a porta de saída leva de volta à vila
+  assert.equal(andavel(7, 2, 'sala'), false);
+  assert.equal(andavel(10, 13, 'sala'), true);
+  a.ws.close(); b.ws.close();
+});
+
 test('relevo: só se sobe ou desce o platô pela escada', () => {
   // morro da coruja, a oeste da vila: chão alto até a fileira 3, paredão na 4, escada em (9,4)
   assert.equal(altura('vila', 5, 2), 1);
