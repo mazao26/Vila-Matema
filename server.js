@@ -7,7 +7,7 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { WebSocketServer } from 'ws';
-import { MAPAS, SOLID, PORTAIS, limpaLook, limpaFl } from './public/mundo.js';
+import { MAPAS, SOLID, PORTAIS, limpaLook, limpaFl, mesmoNivel } from './public/mundo.js';
 import { TURMAS, turmaValida } from './dados/turmas.js';
 import { criaArmazem } from './dados/armazem.js';
 
@@ -210,7 +210,7 @@ export async function criaServidor({ armazem, senhaProfessor = process.env.ADMIN
           j.m = mapa;
         } else {
           const passo = Math.abs(x - j.x) + Math.abs(y - j.y);
-          if (passo > 1 || !andavel(x, y, j.m)) return recusa();
+          if (passo > 1 || !andavel(x, y, j.m) || !mesmoNivel(j.m, j.x, j.y, x, y)) return recusa();
         }
         j.x = x; j.y = y; j.d = d;
         difunde(j.turma, { t: 'move', p: { id: j.id, m: j.m, x, y, d } }, j);

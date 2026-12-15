@@ -200,17 +200,31 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
  </div>
 </div>
 <script type="module">
-import {MAPAS,SOLID,PORTAIS,LOOK_N,limpaLook,limpaFl} from './mundo.js';
+import {MAPAS,SOLID,PORTAIS,LOOK_N,limpaLook,limpaFl,altura,mesmoNivel} from './mundo.js';
 {
 const $=id=>document.getElementById(id);
 const cv=$('cv'),g=cv.getContext('2d');
 /* arte: Kenney Tiny Town, Tiny Dungeon e Tiny Battle (CC0), folhas 16x16 sem espaçamento */
 const SHEET={};
 for(const [k,src,cols] of [['town','img/tiny-town.png',12],['dun','img/tiny-dungeon.png',12],['bat','img/tiny-battle.png',18]]){const im=new Image();im.src=src;SHEET[k]={im,cols}}
-/* arte da floresta: ilustrações do professor, reduzidas para a grade de 16 px */
+/* arte da floresta: ilustrações do professor, redesenhadas na grade de pixels (cores chapadas e contorno escuro) */
 const IMG={};for(const n of ['arvore','radix','portao','trevao','trevinho','canteiro0','canteiro1','canteiro2']){const im=new Image();im.src='img/floresta/'+n+'.png';IMG[n]=im}
 function img(n,x,y){const im=IMG[n];if(im.complete&&im.naturalWidth)g.drawImage(im,Math.round(x),Math.round(y))}
-function spr(c,k,i,x,y,flip){const s=SHEET[k];if(!s.im.complete||!s.im.naturalWidth)return false;const sx=(i%s.cols)*16,sy=Math.floor(i/s.cols)*16;
+// desenha a figura apoiada no chão de uma área de w x h pixels: centrada na horizontal e com a base embaixo
+function imgB(n,x,y,w,h){const im=IMG[n];if(im.complete&&im.naturalWidth)g.drawImage(im,Math.round(x+(w-im.naturalWidth)/2),Math.round(y+h-im.naturalHeight))}
+const pronta=im=>im instanceof HTMLCanvasElement?im.width>0:im.complete&&im.naturalWidth>0;
+/* Floresta: a mesma folha da Tiny Town com outra paleta (verdes azulados e escuros, terra úmida, flores roxas) */
+function hsl(r,g,b){r/=255;g/=255;b/=255;const M=Math.max(r,g,b),m=Math.min(r,g,b),l=(M+m)/2;let h=0,s=0;if(M!==m){const d=M-m;s=l>.5?d/(2-M-m):d/(M+m);h=M===r?(g-b)/d+(g<b?6:0):M===g?(b-r)/d+2:(r-g)/d+4;h*=60}return[h,s,l]}
+function rgb(h,s,l){const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1));return[f(0)*255,f(8)*255,f(4)*255].map(Math.round)}
+function corFloresta(r,g,b){const [h,s,l]=hsl(r,g,b);
+ if(s>.2&&h>=65&&h<=170)return rgb(158+(h-100)*.25,Math.min(1,s*.8),l*.72);   // verdes viram verde-azulado escuro
+ if(s>.35&&h>=12&&h<36)return rgb(26,s*.45,l*.6);                          // terra do caminho mais escura
+ if(s>.35&&h>=36&&h<65&&l>.5)return rgb(272,.6,l*.85);                    // flores amarelas viram roxas
+ return[r,g,b]}
+function recolore(im,f){const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');x.drawImage(im,0,0);
+ const d=x.getImageData(0,0,c.width,c.height),p=d.data;for(let i=0;i<p.length;i+=4){if(!p[i+3])continue;const q=f(p[i],p[i+1],p[i+2]);p[i]=q[0];p[i+1]=q[1];p[i+2]=q[2]}x.putImageData(d,0,0);return c}
+SHEET.town.im.addEventListener('load',()=>{try{SHEET.townF={im:recolore(SHEET.town.im,corFloresta),cols:12}}catch(e){}});
+function spr(c,k,i,x,y,flip){const s=SHEET[k];if(!s||!pronta(s.im))return false;const sx=(i%s.cols)*16,sy=Math.floor(i/s.cols)*16;
  if(flip){c.save();c.translate(x+16,y);c.scale(-1,1);c.drawImage(s.im,sx,sy,16,16,0,0,16,16);c.restore()}else c.drawImage(s.im,sx,sy,16,16,x,y,16,16);return true}
 /* avatar: personagens do Tiny Dungeon com as cores trocadas e acessórios desenhados no mesmo estilo */
 const AV=[85,86,87,88,97,98,99,100,112,84];
@@ -332,7 +346,7 @@ const save=()=>{clearTimeout(saveT);saveT=setTimeout(saveNow,800)};
 let mode='create';
 const P={x:MAPAS.vila.start.x,y:MAPAS.vila.start.y,tx:MAPAS.vila.start.x,ty:MAPAS.vila.start.y,t:0,moving:false,dir:'down',steps:0};
 const npcs=[
- {id:'owl',m:'vila',x:5,y:3,kind:'owl'},
+ {id:'owl',m:'vila',x:2,y:3,kind:'owl'},
  {id:'bia',m:'vila',x:17,y:11,kind:'kid',dir:'down',pal:99},
  {id:'radix',m:'floresta',x:19,y:14,w:3,h:3,kind:'radix'},
  {id:'trevao',m:'floresta',x:13,y:10,w:3,h:3,kind:'trevao'},
@@ -388,34 +402,114 @@ function drawOwl(c,ox,oy,t){
 function grass(R,tx,ty){R(0,0,16,16,'#5fb04a');for(let i=0;i<4;i++){const a=hash(tx,ty,i),b=hash(tx,ty,i+9);R(Math.floor(a*14),Math.floor(b*13),1,2,'#4a9a3c')}}
 const isP=(x,y)=>{const t=map[y]&&map[y][x];return t==='='||t==='B'||t==='C'};
 function drawTile(t,sx,sy,tx,ty,time){
- if(SHEET.town.im.naturalWidth&&SHEET.dun.im.naturalWidth&&SHEET.bat.im.naturalWidth)return drawTileK(t,sx,sy,tx,ty,time);
+ if(SHEET.town.im.naturalWidth&&SHEET.dun.im.naturalWidth&&SHEET.bat.im.naturalWidth&&(MID!=='floresta'||SHEET.townF))return drawTileK(t,sx,sy,tx,ty,time);
  return drawTileOld(t,sx,sy,tx,ty,time);
 }
+/* relevo e caminhos */
+const ESTILO={
+ vila:{grama:'#84c669',rocha:'#c9925a',claro:'#e3b27a',escuro:'#8a5a36',contorno:'#3b242c',degrau:'#e8bd86',musgo:null},
+ floresta:{grama:'#3f7f6a',rocha:'#66787a',claro:'#8a9e9c',escuro:'#3e4b4f',contorno:'#1b2226',degrau:'#9aaea8',musgo:'#4f9a6a'}};
+const est=()=>ESTILO[MID]||ESTILO.vila;
+const tileAt=(x,y)=>map[y]&&map[y][x];
+const alt=(x,y)=>x<0||y<0||x>=W||y>=H?-1:altura(MID,x,y);
+const ehParede=(x,y)=>{const t=tileAt(x,y);return t==='k'||t==='E'};
+const CAMINHO='=PCBED';
+const ehCam=(x,y)=>{const t=tileAt(x,y);return !!t&&CAMINHO.includes(t)};
+// Bordas do platô (contorno e luz) e sombra que ele joga no chão de baixo.
+function borda(x,y,tx,ty){
+ const E=est(),R=rect(g,x,y),a=alt(tx,ty);
+ if(a===1){
+  R(0,0,16,16,MID==='floresta'?'rgba(190,255,220,.07)':'rgba(255,250,210,.1)'); // chão do alto um pouco mais claro
+  if(alt(tx-1,ty)===0&&!ehParede(tx-1,ty)){R(0,0,1,16,E.contorno);R(1,0,1,16,E.claro)}
+  if(alt(tx+1,ty)===0&&!ehParede(tx+1,ty)){R(15,0,1,16,E.contorno);R(14,0,1,16,E.claro)}
+  if(alt(tx,ty-1)===0&&!ehParede(tx,ty-1)){R(0,0,16,1,E.contorno);R(0,1,16,1,E.claro)}
+ }else if(a===0){
+  if(alt(tx-1,ty)===1)R(0,0,3,16,'rgba(0,0,0,.16)');
+  if(alt(tx+1,ty)===1)R(13,0,3,16,'rgba(0,0,0,.16)');
+  if(ehParede(tx,ty-1))R(0,0,16,4,'rgba(0,0,0,.2)');
+ }
+}
+// Caminho com bordas de grama: cada quarto da casa (8x8) escolhe a peça certa da Tiny Town olhando os vizinhos.
+function caminho(K,x,y,tx,ty){
+ const s=SHEET[K],Q=(i,qx,qy)=>g.drawImage(s.im,(i%12)*16+qx,Math.floor(i/12)*16+qy,8,8,x+qx,y+qy,8,8);
+ const N=ehCam(tx,ty-1),S=ehCam(tx,ty+1),O=ehCam(tx-1,ty),L=ehCam(tx+1,ty);
+ Q(!N&&!O?12:!N?13:!O?24:ehCam(tx-1,ty-1)?25:39,0,0);
+ Q(!N&&!L?14:!N?13:!L?26:ehCam(tx+1,ty-1)?25:40,8,0);
+ Q(!S&&!O?36:!S?37:!O?24:ehCam(tx-1,ty+1)?25:42,0,8);
+ Q(!S&&!L?38:!S?37:!L?26:ehCam(tx+1,ty+1)?25:41,8,8);
+ // pedrinhas soltas, de vez em quando
+ const h=hash(tx,ty,11);if(h<.3){const R=rect(g,x,y),px=4+Math.floor(hash(tx,ty,12)*8),py=4+Math.floor(hash(tx,ty,13)*8);R(px,py,2,1,MID==='floresta'?'#6a5a48':'#c98a5a');R(px+1,py+1,1,1,MID==='floresta'?'#4a3e34':'#b0744a')}
+}
+// Paredão: a encosta de pedra de um platô, vista de frente.
+function paredao(x,y,tx,ty){
+ const E=est(),R=rect(g,x,y);
+ R(0,0,16,16,E.rocha);
+ R(0,0,16,2,E.grama);R(0,2,16,1,E.contorno);
+ for(let i=0;i<16;i+=4){const d=Math.floor(hash(tx,ty,i)*3);R(i+d,2,2,1,E.grama)} // tufos pendurados
+ R(0,3,16,2,E.claro);
+ for(let k=0;k<2;k++){const cx=2+Math.floor(hash(tx,ty,30+k)*12);R(cx,5+k*2,1,6-k*2,E.escuro);R(cx+1,5+k*2,1,1,E.claro)}
+ R(0,9,16,1,E.escuro);R(2+Math.floor(hash(tx,ty,33)*8),9,4,1,E.rocha);
+ R(0,12,16,3,E.escuro);R(0,15,16,1,E.contorno);
+ if(E.musgo)for(let i=0;i<3;i++){const mx=Math.floor(hash(tx,ty,40+i)*15),mh=2+Math.floor(hash(tx,ty,50+i)*4);R(mx,3,1,mh,E.musgo);R(mx,3+mh,1,1,'#2f6a48')}
+ if(!ehParede(tx-1,ty))R(0,0,1,16,E.contorno);
+ if(!ehParede(tx+1,ty))R(15,0,1,16,E.contorno);
+}
+function escada(x,y,tx,ty){
+ const E=est(),R=rect(g,x,y);
+ R(0,0,16,16,E.escuro);
+ for(let i=0;i<4;i++){R(2,i*4,12,3,E.degrau);R(2,i*4+3,12,1,E.contorno);R(2,i*4,12,1,E.claro)}
+ R(0,0,2,16,E.rocha);R(14,0,2,16,E.rocha);R(1,0,1,16,E.contorno);R(14,0,1,16,E.contorno);R(0,15,16,1,E.contorno);
+}
+// Enfeites da floresta
+function cogumelos(x,y,tx,ty,t){const R=rect(g,x,y),b=.45+.35*Math.sin(t/500+tx*1.7+ty);
+ g.globalAlpha=b*.5;R(1,5,9,9,'#7fe8ff');g.globalAlpha=1;
+ R(3,9,2,5,'#e9e2d0');R(2,8,4,1,'#1b2226');R(1,6,6,2,'#1b2226');R(2,6,4,2,'#5fd4f0');R(3,6,1,1,'#d6fbff');
+ R(9,10,2,4,'#e9e2d0');R(8,8,4,2,'#1b2226');R(9,8,2,1,'#b98aff');R(8,9,4,1,'#8a5ae0')}
+function samambaia(x,y,tx,ty){const R=rect(g,x,y),c='#2f6a48',d='#1e4a34',l='#5fae6a';
+ R(7,5,2,10,d);for(let i=0;i<4;i++){const yy=5+i*2.5|0,w=6-i;R(8-w-1,yy,w,1,c);R(9,yy,w,1,c);R(8-w,yy-1,1,1,l);R(9+w-1,yy-1,1,1,l)}R(7,3,2,2,l)}
+function pedregulho(x,y){const R=rect(g,x,y);R(2,12,12,3,'rgba(0,0,0,.22)');R(3,4,10,10,'#1b2226');R(2,6,12,7,'#1b2226');R(4,5,8,8,'#7d8d8c');R(3,7,10,5,'#7d8d8c');R(4,5,5,2,'#a5b4b0');R(9,10,3,2,'#5b6a6b');R(4,5,6,1,'#4f9a6a');R(5,4,3,1,'#4f9a6a')}
+function tronco(x,y){const R=rect(g,x,y);R(0,12,16,3,'rgba(0,0,0,.22)');R(0,5,16,8,'#1b2226');R(0,6,15,6,'#7a5233');R(0,7,15,1,'#9a6a42');R(0,10,15,1,'#5a3a22');R(11,5,5,8,'#1b2226');R(12,6,3,6,'#c9a06a');R(13,8,1,2,'#8a6a42');R(2,5,5,1,'#4f9a6a');R(3,4,2,1,'#4f9a6a')}
+function trevinhoChao(x,y,tx,ty){if(hash(tx,ty,21)>.07)return;const R=rect(g,x,y),px=3+Math.floor(hash(tx,ty,22)*9),py=3+Math.floor(hash(tx,ty,23)*9);
+ R(px,py,2,2,'#6fd07a');R(px+3,py,2,2,'#6fd07a');R(px+1,py+2,3,2,'#6fd07a');R(px+2,py+4,1,2,'#2f6a48');R(px+2,py+2,1,1,'#2f6a48')}
 function drawTileK(t,x,y,tx,ty,time){
- const T=(i,f)=>spr(g,'town',i,x,y,f),grass=()=>T(hash(tx,ty,7)<.18?1:0);
+ const F=MID==='floresta',K=F?'townF':'town';
+ const T=(i,f)=>spr(g,K,i,x,y,f);
+ const grass=()=>{T(hash(tx,ty,7)<.18?1:0);if(F)trevinhoChao(x,y,tx,ty);borda(x,y,tx,ty)};
  const left=(map[ty]&&map[ty][tx-1])===t,right=(map[ty]&&map[ty][tx+1])===t,up=map[ty-1]&&map[ty-1][tx]===t;
  switch(t){
  case '.':grass();break;
- case ',':T(2);break;
- case 'T':grass();T(hash(tx,ty,3)<.8?28:5);break;
- case '~':{const w=(map[ty]&&map[ty][tx-1])==='~'||(map[ty]&&map[ty][tx-1])==='B';spr(g,'bat',w?39:36,x,y);break}
+ case ',':T(2);borda(x,y,tx,ty);break;
+ case 'T':grass();T(F?(hash(tx,ty,3)<.85?28:16):(hash(tx,ty,3)<.8?28:5));break;
+ case '~':{const w=(map[ty]&&map[ty][tx-1])==='~'||(map[ty]&&map[ty][tx-1])==='B';spr(g,'bat',w?39:36,x,y);if(F){g.fillStyle='rgba(20,60,70,.35)';g.fillRect(x,y,16,16)}break}
  case 'B':{spr(g,'bat',37,x,y);const R=rect(g,x,y);R(0,1,16,14,'#3a2618');R(0,2,16,12,'#b07a45');for(let i=3;i<16;i+=4)R(i,2,1,12,'#7a4f2c');R(0,1,16,1,'#3a2618');R(0,14,16,1,'#3a2618');break}
- case '=':T(25);break;
- case 'C':T(25);spr(g,'dun',S.chest?91:89,x,y);break;
+ case '=':case 'P':caminho(K,x,y,tx,ty);borda(x,y,tx,ty);break;
+ case 'C':caminho(K,x,y,tx,ty);spr(g,'dun',S.chest?91:89,x,y);break;
  case 'S':grass();T(83);break;
  case '#':grass();T(left&&right?81:left?82:right?80:81);break;
  case 'R':T(up?(left?(right?65:66):64):(left?(right?53:54):52));break;
  case 'H':T(!left?84:!right?75:73);break;
  case 'D':T(85);break;
  case 'G':grass();break;
- case 'P':T(25);break;
+ case 'k':paredao(x,y,tx,ty);break;
+ case 'E':escada(x,y,tx,ty);break;
  case 'A':case 'a':case 'Q':grass();if(t==='Q')tabua(x,y);break;
  case 'o':grass();montinho(x,y,montCavado(tx,ty));break;
- case 'c':img(canteiroImg(),x,y);break;
+ case 'c':grass();img(canteiroImg(),x,y);break;
  case 'p':grass();pedra(x,y,tx,ty);break;
+ case 'm':grass();cogumelos(x,y,tx,ty,time);break;
+ case 'f':grass();samambaia(x,y,tx,ty);break;
+ case 'r':grass();pedregulho(x,y);break;
+ case 'L':grass();tronco(x,y);break;
  default:grass();
  }
 }
+// Clima da floresta: luz mais fria nas bordas e vaga-lumes.
+function climaFloresta(t){
+ const VW=cv.width,VH=cv.height,gr=g.createRadialGradient(VW/2,VH/2,Math.min(VW,VH)*.35,VW/2,VH/2,Math.max(VW,VH)*.75);
+ gr.addColorStop(0,'rgba(10,30,40,0)');gr.addColorStop(1,'rgba(10,30,40,.38)');g.fillStyle=gr;g.fillRect(0,0,VW,VH);
+ for(let i=0;i<14;i++){const sx=hash(i,3,1)*VW,sy=hash(i,5,2)*VH,ph=hash(i,7,3)*6.28,x=(sx+Math.sin(t/1700+ph)*24+VW)%VW,y=(sy+Math.cos(t/2100+ph*1.3)*16+VH)%VH,a=.5+.5*Math.sin(t/400+ph*3);
+  g.globalAlpha=a*.35;g.fillStyle='#d8ff7a';g.fillRect(Math.round(x)-1,Math.round(y)-1,3,3);g.globalAlpha=a;g.fillRect(Math.round(x),Math.round(y),1,1)}
+ g.globalAlpha=1}
 function drawTileOld(t,sx,sy,tx,ty,time){
  const R=rect(g,sx,sy);
  switch(t){
@@ -641,7 +735,7 @@ function usaCanteiro(){
   say('',[`Você plantou ${n} fileiras de ${n} mudas. Espere crescer e colha!`])},[()=>genPlantio(t)]));
 }
 const PLACAS={'vila:6,5':['Árvore da Coruja Ábaco.','Desafios de matemática a qualquer hora. Quem resolve 3 ganha a chave do baú da ilha.'],
- 'floresta:11,7':['Trilha dos Ímpares.','Pise em todas as pedras. Cada cor forma um L.'],
+ 'floresta:13,8':['Trilha dos Ímpares.','Pise em todas as pedras. Cada cor forma um L.'],
  'floresta:25,5':['Bosque das Fileiras.','Caminho fechado por enquanto. Volte em breve!']};
 
 /* interação */
@@ -655,7 +749,7 @@ function pressA(){
   if(n.kind==='radix')return falaRadix();
   if(n.kind==='trevao')return falaTrevao();
   if(n.kind==='trevinho')return say('Trevinho',S.fl.e<6?['A Trilha dos Ímpares fica logo ali. Pise em todas as pedras!']:['Obrigado de novo! Um dia ainda vou ter quatro folhas… mas sem virar 16 blocos!']);
-  if(n.kind==='kid'){n.dir={up:'down',down:'up',left:'right',right:'left'}[P.dir];return say('Bia',S.chest?[`${S.name}, você viu? Tem um portão em forma de √ no fim do caminho ao norte!`,'Dizem que ele leva à Floresta das Raízes Quadradas. Tem uns bichos feitos de blocos espiando a vila…']:[`Oi, ${S.name}! A Coruja Ábaco mora na árvore do caminho a oeste. Dá para conversar com ela quando quiser.`,'Quem resolve os desafios dela ganha a chave do baú da ilha, no lago ao sul.','Dica: quando errar, leia a explicação. Ela ajuda no próximo!'],()=>n.dir='down')}
+  if(n.kind==='kid'){n.dir={up:'down',down:'up',left:'right',right:'left'}[P.dir];return say('Bia',S.chest?[`${S.name}, você viu? Tem um portão em forma de √ no fim do caminho ao norte!`,'Dizem que ele leva à Floresta das Raízes Quadradas. Tem uns bichos feitos de blocos espiando a vila…']:[`Oi, ${S.name}! A Coruja Ábaco mora no alto do morro a oeste. Suba pela escada de pedra e converse com ela quando quiser.`,'Quem resolve os desafios dela ganha a chave do baú da ilha, no lago ao sul.','Dica: quando errar, leia a explicação. Ela ajuda no próximo!'],()=>n.dir='down')}
   if(!S.owl)return say('Coruja Ábaco',[`Huu-huu! Olá, ${S.name}. Eu sou a Coruja Ábaco. Pode vir conversar comigo sempre que quiser.`,'Resolva 3 desafios de matemática e eu te dou a chave do baú da ilha.','Se errar, sem problema: eu explico e trago outro. Pronto?'],()=>startQuiz(3,()=>{S.owl=true;placeOwl();save();updHud();say('Coruja Ábaco',[`Muito bem, ${S.name}! Você pensou com calma e acertou.`,'Aqui está a chave do baú. Ele fica na ilha do lago, ao sul da sala.'])}));
   if(!S.chest)return say('Coruja Ábaco',['A chave já é sua! O baú fica na ilha do lago, ao sul da sala.']);
   return say('Coruja Ábaco',['Quer treinar mais um pouco? Lá vêm mais 3 desafios!'],()=>startQuiz(3,()=>say('Coruja Ábaco',[`Ótimo treino! Placar total: ${S.cert} acertos em ${S.tent} tentativas.`])));
@@ -669,12 +763,12 @@ function pressA(){
  if(t==='G')return say('',['Um portão de pedra em forma de √, coberto de raízes.']);
  if(t==='D')return say('',[`A porta da ${nomeSala()}.`,'Por enquanto a aula é lá fora: explore os caminhos!']);
  if(t==='C'){if(S.chest)return say('',['O baú está vazio. A insígnia já é sua!']);
-  if(!S.owl)return say('',['O baú está trancado.','A Coruja Ábaco, na árvore do caminho a oeste, guarda a chave.']);
+  if(!S.owl)return say('',['O baú está trancado.','A Coruja Ábaco, no alto do morro a oeste, guarda a chave.']);
   S.chest=true;save();updHud();toca('premio');return say('',['Você abriu o baú…','Ganhou a Insígnia da Aritmética ★',`Placar: ${S.cert} acertos em ${S.tent} tentativas.`,'No fim do caminho ao norte, apareceu um portão de pedra em forma de √. Aonde será que ele leva?'])}
 }
 function pressB(){if(mode==='dialog'){const L=dlg.lines[dlg.i];if(dlg.shown<L.length)dlgAdvance()}}
 
-function blocked(x,y){if(x<0||y<0||x>=W||y>=H)return true;const t=map[y][x];if(SOLID.includes(t))return true;if(t==='o'&&MID==='floresta'&&!montCavado(x,y))return true;return npcsAqui().some(n=>em(n,x,y))}
+function blocked(x,y){if(x<0||y<0||x>=W||y>=H)return true;const t=map[y][x];if(SOLID.includes(t))return true;if(!mesmoNivel(MID,P.x,P.y,x,y))return true;if(t==='o'&&MID==='floresta'&&!montCavado(x,y))return true;return npcsAqui().some(n=>em(n,x,y))}
 function update(dt){
  if(mode==='dialog'){const L=dlg.lines[dlg.i];if(L&&dlg.shown<L.length){dlg.shown=Math.min(L.length,dlg.shown+dt*0.045);$('txt').textContent=L.slice(0,Math.floor(dlg.shown))}}
  if(P.moving){P.t+=dt/170;if(P.t>=1){P.x=P.tx;P.y=P.ty;P.moving=false;P.t=0;P.steps++;chegou()}}
@@ -690,18 +784,19 @@ function render(time){
  for(let ty=y0;ty<=y0+Math.ceil(VH/16)+1;ty++)for(let tx=x0;tx<=x0+Math.ceil(VW/16)+1;tx++){const t=ty>=0&&ty<H&&tx>=0&&tx<W?map[ty][tx]:'T';drawTile(t,tx*16-cx,ty*16-cy,tx,ty,time)}
  const ents=npcsAqui().map(n=>({y:(n.y+(n.h||1)-1)*16,f:()=>{const x=n.x*16-cx,y=n.y*16-cy;
   if(n.kind==='owl')return drawOwl(g,x,y,time);
-  if(n.kind==='radix'){img('radix',x,y);if(S.fl.e>=7)folhas(x,y);if(S.fl.e===0||S.fl.e===6)bubble(x+16,y+6,time);return}
-  if(n.kind==='trevao'){img('trevao',x,y+Math.floor(time/600)%2);brilho(x,y,time);return}
+  if(n.kind==='radix'){imgB('radix',x,y,48,48);if(S.fl.e>=7)folhas(x,y);if(S.fl.e===0||S.fl.e===6)bubble(x+16,y+6,time);return}
+  if(n.kind==='trevao'){imgB('trevao',x,y+Math.floor(time/600)%2,48,48);brilho(x,y,time);return}
   if(n.kind==='trevinho')return img('trevinho',x,y-Math.floor(time/400)%2);
   drawChar(g,x,y,n.dir,0,n.pal)}}));
- for(const [ax,ay] of ARV[MID])ents.push({y:ay*16+8,f:()=>img('arvore',ax*16-cx,ay*16-cy)});
- const GT=GATE[MID];if(GT)ents.push({y:(GT[1]+1)*16+8,f:()=>img('portao',GT[0]*16-cx,GT[1]*16-cy)});
+ for(const [ax,ay] of ARV[MID])ents.push({y:ay*16+8,f:()=>imgB('arvore',ax*16-cx,ay*16-cy,32,32)});
+ const GT=GATE[MID];if(GT)ents.push({y:(GT[1]+1)*16+8,f:()=>imgB('portao',GT[0]*16-cx,GT[1]*16-cy,48,32)});
  const step=P.moving?(P.t<.5?(P.steps%2?1:2):0):0;
  for(const o of others.values())if(o.m===MID)ents.push({y:o.py,f:()=>drawChar(g,Math.round(o.px-cx),Math.round(o.py-cy),o.d,o.mv?(Math.floor(time/110)%2?1:2):0,o.pal)});
  ents.push({y:py,f:()=>drawChar(g,Math.round(px-cx),Math.round(py-cy),P.dir,step,pal())});
  CAM.x=cx;CAM.y=cy;CAM.px=px;CAM.py=py;placeTags(time);
  ents.sort((a,b)=>a.y-b.y).forEach(e=>e.f());
  if(!S.owl&&MID==='vila')bubble(owl.x*16-cx,owl.y*16-cy,time);
+ if(MID==='floresta')climaFloresta(time);
 }
 let last=0;
 function loop(t){const dt=Math.min(50,t-(last||t));last=t;update(dt);render(t);requestAnimationFrame(loop)}
