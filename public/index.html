@@ -255,7 +255,7 @@ function drawTileK(t,x,y,tx,ty,time){
  switch(t){
  case '.':grass();break;
  case ',':T(2);break;
- case 'T':grass();T(hash(tx,ty,3)<.75?16:28);break;
+ case 'T':grass();T(hash(tx,ty,3)<.8?28:5);break;
  case '~':{const w=(map[ty]&&map[ty][tx-1])==='~'||(map[ty]&&map[ty][tx-1])==='B';spr(g,'bat',w?39:36,x,y);break}
  case 'B':{spr(g,'bat',37,x,y);const R=rect(g,x,y);R(0,1,16,14,'#3a2618');R(0,2,16,12,'#b07a45');for(let i=3;i<16;i+=4)R(i,2,1,12,'#7a4f2c');R(0,1,16,1,'#3a2618');R(0,14,16,1,'#3a2618');break}
  case '=':T(25);break;
