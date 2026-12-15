@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vila Matema · Professor</title>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@600;700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#f6f5f2;color:#1d1a24;font:16px/1.5 Nunito,system-ui,sans-serif}
+header{background:#25224a;color:#fff;padding:18px 20px}
+h1{font:700 32px/1.1 'Pixelify Sans';margin:0}
+header p{margin:4px 0 0;color:#c9c4ef}
+main{max-width:980px;margin:0 auto;padding:20px 16px 60px;display:grid;gap:20px}
+section{background:#fff;border:2px solid #1d1a24;border-radius:10px;padding:16px}
+h2{font:700 20px 'Pixelify Sans';margin:0 0 10px}
+label{font-weight:800;display:block;margin-bottom:4px}
+input,select,textarea{font:16px Nunito;padding:8px 10px;border:2px solid #1d1a24;border-radius:6px;width:100%;max-width:360px;background:#fff;color:#1d1a24}
+textarea{max-width:none;min-height:220px;font-family:ui-monospace,monospace}
+button{font:700 15px Nunito;border:2px solid #1d1a24;border-radius:6px;padding:8px 14px;min-height:44px;cursor:pointer;background:#ff5c47;color:#fff}
+button.sec{background:#fff;color:#1d1a24}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.msg{margin:8px 0 0;font-weight:700}.msg.erro{color:#c1121f}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:8px;border-bottom:1px solid #ddd}
+td.cod{font:700 18px 'Pixelify Sans'}
+.grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.cards{display:none}
+@media print{
+ header,section,main>*:not(.cards){display:none!important}
+ body{background:#fff}
+ .cards{display:grid!important;grid-template-columns:repeat(3,1fr);gap:8px}
+ .cards div{border:2px dashed #555;border-radius:8px;padding:12px;break-inside:avoid}
+ .cards b{display:block;font-size:15px}.cards i{display:block;font:700 22px 'Pixelify Sans';font-style:normal;margin-top:6px}
+ .cards small{color:#555}
+}
+</style>
+</head>
+<body>
+<header><h1>Vila Matema · Professor</h1><p>Cadastre os alunos de cada turma e veja os códigos de acesso.</p></header>
+<main>
+ <section id="login">
+  <h2>Entrar</h2>
+  <form class="row" id="fl"><div><label for="senha">Senha do professor</label><input id="senha" type="password" autocomplete="current-password"></div><button>Entrar</button></form>
+  <p class="msg erro" id="le"></p>
+ </section>
+ <div id="painel" hidden>
+  <section>
+   <div class="row"><div><label for="turma">Turma</label><select id="turma"></select></div><button class="sec" type="button" id="imp">Imprimir cartões com os códigos</button></div>
+  </section>
+  <div class="grid">
+   <section>
+    <h2>Alunos e códigos</h2>
+    <table><thead><tr><th>Nome</th><th>Código</th><th></th></tr></thead><tbody id="tb"></tbody></table>
+   </section>
+   <section>
+    <h2>Editar lista</h2>
+    <label for="nomes">Um nome por linha</label>
+    <textarea id="nomes"></textarea>
+    <p>Quem continuar na lista mantém o código e o progresso. Quem sair da lista perde o progresso. Novos nomes ganham um código na hora.</p>
+    <button type="button" id="salvar">Salvar lista</button>
+    <p class="msg" id="sm"></p>
+   </section>
+  </div>
+ </div>
+ <div class="cards" id="cards"></div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+let senha='',turmas=[],lista=[];
+const req=(url,opt={})=>fetch(url,{...opt,headers:{'content-type':'application/json','x-senha':senha}}).then(async r=>({ok:r.ok,data:await r.json().catch(()=>({}))}));
+const nomeTurma=()=>(turmas.find(t=>t.id===$('turma').value)||{}).nome||'';
+function mostra(){
+ const tb=$('tb');tb.innerHTML='';$('cards').innerHTML='';
+ for(const a of lista){
+  const tr=document.createElement('tr');
+  const n=document.createElement('td');n.textContent=a.nome;
+  const c=document.createElement('td');c.className='cod';c.textContent=a.codigo;
+  const b=document.createElement('td');const bt=document.createElement('button');bt.className='sec';bt.type='button';bt.textContent='Novo código';
+  bt.onclick=async()=>{const r=await req(`/api/professor/alunos/${encodeURIComponent(a.id)}/codigo`,{method:'POST'});if(r.ok){a.codigo=r.data.codigo;mostra()}};
+  b.append(bt);tr.append(n,c,b);tb.append(tr);
+  const card=document.createElement('div');const cb=document.createElement('b');cb.textContent=a.nome;const ci=document.createElement('i');ci.textContent=a.codigo;const cs=document.createElement('small');cs.textContent=`Vila Matema · ${nomeTurma()} · ${location.host}`;card.append(cb,ci,cs);$('cards').append(card);
+ }
+ $('nomes').value=lista.map(a=>a.nome).join('\n');
+}
+async function carrega(){const r=await req(`/api/professor/turmas/${$('turma').value}`);if(r.ok){lista=r.data;mostra()}}
+$('fl').onsubmit=async e=>{
+ e.preventDefault();senha=$('senha').value;$('le').textContent='';
+ turmas=(await req('/api/turmas')).data||[];
+ const r=await req(`/api/professor/turmas/${turmas[0]?.id}`);
+ if(!r.ok)return $('le').textContent=r.data.erro||'Não deu certo.';
+ $('turma').innerHTML='';turmas.forEach(t=>{const o=document.createElement('option');o.value=t.id;o.textContent=t.nome;$('turma').append(o)});
+ lista=r.data;mostra();$('login').hidden=true;$('painel').hidden=false;
+};
+$('turma').onchange=carrega;
+$('salvar').onclick=async()=>{
+ const nomes=$('nomes').value.split('\n').map(s=>s.trim()).filter(Boolean);
+ const saem=lista.filter(a=>!nomes.includes(a.nome)).map(a=>a.nome);
+ if(saem.length&&$('salvar').dataset.ok!=='1'){$('sm').className='msg erro';$('sm').textContent=`Vão sair da lista e perder o progresso: ${saem.join(', ')}. Clique em Salvar lista de novo para confirmar.`;$('salvar').dataset.ok='1';return}
+ $('salvar').dataset.ok='';
+ const r=await req(`/api/professor/turmas/${$('turma').value}`,{method:'PUT',body:JSON.stringify({nomes})});
+ $('sm').className='msg'+(r.ok?'':' erro');$('sm').textContent=r.ok?'Lista salva.':(r.data.erro||'Não deu certo.');
+ if(r.ok){lista=r.data;mostra()}
+};
+$('nomes').oninput=()=>{$('salvar').dataset.ok=''};
+$('imp').onclick=()=>window.print();
+}
+</script>
+</body>
+</html>

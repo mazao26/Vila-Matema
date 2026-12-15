@@ -1,69 +1,110 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import WebSocket from 'ws';
-import { criaServidor, limpaNome, limpaTurma, andavel } from '../server.js';
+import { criaServidor, limpaNome, andavel, apelido, criaFicha, leFicha } from '../server.js';
+import { criaArmazem } from '../dados/armazem.js';
 
-let server, url;
+let server, base, wsUrl;
 before(async () => {
-  server = criaServidor();
+  const armazem = await criaArmazem({ url: '', arquivo: '' });
+  server = await criaServidor({ armazem, senhaProfessor: 'segredo-prof' });
   await new Promise(r => server.listen(0, r));
-  url = `ws://localhost:${server.address().port}/ws`;
+  base = `http://localhost:${server.address().port}`;
+  wsUrl = base.replace('http', 'ws') + '/ws';
 });
 after(() => new Promise(r => { server.closeAllConnections?.(); server.close(r); }));
 
+const post = (p, b, h = {}) => fetch(base + p, { method: 'POST', headers: { 'content-type': 'application/json', ...h }, body: JSON.stringify(b) }).then(async r => ({ status: r.status, data: await r.json() }));
+const get = (p, h = {}) => fetch(base + p, { headers: h }).then(async r => ({ status: r.status, data: await r.json() }));
+const prof = { 'x-senha': 'segredo-prof' };
+
+async function entra(turma, i = 0) {
+  const lista = (await get(`/api/professor/turmas/${turma}`, prof)).data;
+  const a = lista[i];
+  const r = await post('/api/entrar', { aluno: a.id, codigo: a.codigo });
+  assert.equal(r.status, 200);
+  return { ...r.data, codigo: a.codigo };
+}
+
 function cliente(hello) {
-  const ws = new WebSocket(url);
+  const ws = new WebSocket(wsUrl);
   const fila = [], espera = [];
   ws.on('message', d => { const m = JSON.parse(d); const w = espera.findIndex(e => e.t === m.t); if (w >= 0) espera.splice(w, 1)[0].r(m); else fila.push(m); });
   const proxima = t => new Promise((r, rej) => {
     const i = fila.findIndex(m => m.t === t); if (i >= 0) return r(fila.splice(i, 1)[0]);
     espera.push({ t, r }); setTimeout(() => rej(new Error('sem ' + t)), 2000);
   });
-  const pronto = new Promise(r => ws.on('open', () => { ws.send(JSON.stringify({ t: 'hello', ...hello })); r(); }));
-  return { ws, proxima, pronto, envia: o => ws.send(JSON.stringify(o)) };
+  ws.on('open', () => ws.send(JSON.stringify({ t: 'hello', ...hello })));
+  return { ws, proxima, envia: o => ws.send(JSON.stringify(o)) };
 }
 
-test('limpeza de nome e turma', () => {
-  assert.equal(limpaNome('  <b>Ana</b> Clara da Silva '), 'bAna/b Clara');
-  assert.equal(limpaNome(''), 'Aluno');
-  assert.equal(limpaTurma('6º A Manhã'), '6-a-manha');
-  assert.equal(limpaTurma(''), 'geral');
+test('utilitários', () => {
+  assert.equal(limpaNome('  <b>Ana</b>  Clara '), 'bAna/b Clara');
+  assert.equal(apelido('Maria Eduarda dos Santos'), 'Maria S.');
+  assert.equal(apelido('Ana Clara'), 'Ana Clara');
   assert.equal(andavel(4, 5), true);
   assert.equal(andavel(0, 0), false);
+  assert.equal(leFicha(criaFicha('abc')), 'abc');
+  assert.equal(leFicha(criaFicha('abc') + 'x'), null);
+  assert.equal(leFicha('abc.' + (Date.now() + 1e6) + '.falsa'), null);
+});
+
+test('turmas e lista de alunos (sem códigos)', async () => {
+  const t = await get('/api/turmas');
+  assert.deepEqual(t.data.map(x => x.nome), ['F6 Amarela', 'F6 Azul', 'F6 Vermelha', 'Sala dos professores']);
+  const l = await get('/api/turmas/f6-azul/alunos');
+  assert.ok(l.data.length > 0);
+  assert.equal(l.data[0].codigo, undefined);
+  assert.equal((await get('/api/turmas/inventada/alunos')).status, 404);
+});
+
+test('entrada com código e progresso salvo', async () => {
+  const lista = (await get('/api/professor/turmas/f6-azul', prof)).data;
+  assert.equal((await post('/api/entrar', { aluno: lista[0].id, codigo: 'errado' })).status, 401);
+  const e = await entra('f6-azul');
+  assert.equal(e.perfil, null);
+  const perfil = { look: { s: 2, h: 3, c: 4 }, owl: true, chest: false, intro: true, cert: 3, tent: 5, x: 9, y: 10, d: 'right', extra: 'ignorado' };
+  assert.equal((await post('/api/perfil', { ficha: e.ficha, perfil })).status, 200);
+  const eu = await post('/api/eu', { ficha: e.ficha });
+  assert.deepEqual(eu.data.perfil, { look: { s: 2, h: 3, c: 4 }, owl: true, chest: false, intro: true, cert: 3, tent: 5, x: 9, y: 10, d: 'right' });
+  assert.equal((await post('/api/perfil', { ficha: 'falsa', perfil })).status, 401);
+  // posição dentro de parede volta para o início
+  await post('/api/perfil', { ficha: e.ficha, perfil: { ...perfil, x: 0, y: 0 } });
+  assert.deepEqual([(await post('/api/eu', { ficha: e.ficha })).data.perfil.x], [4]);
+});
+
+test('página do professor: senha, lista e novo código', async () => {
+  assert.equal((await get('/api/professor/turmas/f6-amarela', { 'x-senha': 'errada' })).status, 401);
+  const antes = (await get('/api/professor/turmas/f6-amarela', prof)).data;
+  const fica = antes[0];
+  const r = await fetch(base + '/api/professor/turmas/f6-amarela', { method: 'PUT', headers: { 'content-type': 'application/json', ...prof }, body: JSON.stringify({ nomes: [fica.nome, 'Nova Aluna', 'Nova Aluna', ''] }) }).then(r => r.json());
+  assert.deepEqual(r.map(a => a.nome).sort(), [fica.nome, 'Nova Aluna'].sort());
+  assert.equal(r.find(a => a.nome === fica.nome).codigo, fica.codigo);
+  const c = await post(`/api/professor/alunos/${fica.id}/codigo`, {}, prof);
+  assert.match(c.data.codigo, /^[a-z-]+\d\d$/);
 });
 
 test('alunos da mesma turma se veem; de outra turma não', async () => {
-  const a = cliente({ name: 'Ana', turma: '6A', x: 4, y: 5 });
-  const wa = await a.proxima('welcome');
-  assert.equal(wa.players.length, 0);
-  const b = cliente({ name: 'Caio', turma: '6a', x: 4, y: 5 });
+  const a1 = await entra('f6-vermelha', 0), a2 = await entra('f6-vermelha', 1), b1 = await entra('f6-azul', 1);
+  const a = cliente({ ficha: a1.ficha, x: 4, y: 5 });
+  assert.equal((await a.proxima('welcome')).players.length, 0);
+  const b = cliente({ ficha: a2.ficha, x: 4, y: 5 });
   const wb = await b.proxima('welcome');
-  assert.deepEqual(wb.players.map(p => p.name), ['Ana']);
-  const j = await a.proxima('join');
-  assert.equal(j.p.name, 'Caio');
-
-  const c = cliente({ name: 'Bia', turma: '6B' });
-  const wc = await c.proxima('welcome');
-  assert.equal(wc.players.length, 0);
+  assert.deepEqual(wb.players.map(p => p.name), [a1.aluno.nome]);
+  assert.equal((await a.proxima('join')).p.name, a2.aluno.nome);
+  const c = cliente({ ficha: b1.ficha });
+  assert.equal((await c.proxima('welcome')).players.length, 0);
 
   b.envia({ t: 'move', x: 4, y: 6, d: 'down' });
-  const mv = await a.proxima('move');
-  assert.deepEqual([mv.p.x, mv.p.y], [4, 6]);
-
+  assert.deepEqual(((m) => [m.p.x, m.p.y])(await a.proxima('move')), [4, 6]);
+  b.envia({ t: 'move', x: 20, y: 10, d: 'right' });
+  assert.deepEqual(await b.proxima('pos'), { t: 'pos', x: 4, y: 6 });
   b.envia({ t: 'say', k: 0 });
   assert.equal((await a.proxima('say')).k, 0);
-
   b.ws.close();
   assert.equal((await a.proxima('leave')).id, wb.id);
   a.ws.close(); c.ws.close();
-});
 
-test('servidor recusa teletransporte e parede', async () => {
-  const a = cliente({ name: 'Ana', turma: 't2', x: 4, y: 5 });
-  await a.proxima('welcome');
-  a.envia({ t: 'move', x: 20, y: 10, d: 'right' });
-  assert.deepEqual(await a.proxima('pos'), { t: 'pos', x: 4, y: 5 });
-  a.envia({ t: 'move', x: 4, y: 4, d: 'up' }); // porta da casa
-  assert.deepEqual(await a.proxima('pos'), { t: 'pos', x: 4, y: 5 });
-  a.ws.close();
+  const x = cliente({ ficha: 'falsa' });
+  await x.proxima('auth');
 });
